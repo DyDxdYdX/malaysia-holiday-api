@@ -1,240 +1,109 @@
 <?php
 
-use App\Livewire\Admin\AnalyticsDashboard;
-use App\Models\AnalyticsDailyPathStat;
-use App\Models\AnalyticsDailyRouteStat;
-use App\Models\AnalyticsDailyVisitorStat;
-use App\Models\RequestLog;
-use App\Models\User;
-use Illuminate\Support\Carbon;
-use Livewire\Livewire;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
-beforeEach(function () {
-    Carbon::setTestNow('2026-08-27 12:00:00');
-});
+test('historical import reconciles overlap and preserves raw-only and rollup-only days', function () {
+    insertLegacyTraffic('2026-07-01 00:00:00', 'api');
+    insertLegacyTraffic('2026-07-02 23:59:59', 'api');
+    insertLegacyTraffic('2026-07-02 00:00:00', 'api');
+    insertLegacyTraffic('2026-07-02 12:00:00', 'web');
 
-afterEach(function () {
-    Carbon::setTestNow();
-});
-
-test('analytics rollup stores daily route path and visitor aggregates', function () {
-    createAnalyticsLog([
-        'visitor_hash' => str_repeat('a', 64),
-        'path' => '/api/v1/holidays',
-        'route_type' => 'api',
-        'duration_ms' => 10,
-    ], '2026-08-26 08:00:00');
-    createAnalyticsLog([
-        'visitor_hash' => str_repeat('a', 64),
-        'path' => '/api/v1/holidays',
-        'route_type' => 'api',
-        'duration_ms' => 30,
-    ], '2026-08-26 09:00:00');
-    createAnalyticsLog([
-        'visitor_hash' => str_repeat('b', 64),
-        'path' => '/',
-        'route_type' => 'web',
-        'duration_ms' => 40,
-    ], '2026-08-26 10:00:00');
-
-    $this->artisan('analytics:rollup', [
-        '--from' => '2026-08-26',
-        '--to' => '2026-08-26',
-        '--limit' => 0,
-    ])
-        ->expectsOutput('Daily analytics days rolled up: 1')
-        ->assertSuccessful();
-
-    $all = AnalyticsDailyRouteStat::query()
-        ->where('stat_date', '2026-08-26')
-        ->where('route_type', 'all')
-        ->first();
-
-    expect($all)->not->toBeNull()
-        ->and($all->request_count)->toBe(3)
-        ->and($all->unique_visitors)->toBe(2)
-        ->and($all->duration_total_ms)->toBe(80)
-        ->and($all->duration_samples)->toBe(3);
-
-    expect(AnalyticsDailyPathStat::query()->where('stat_date', '2026-08-26')->count())->toBe(2)
-        ->and(AnalyticsDailyVisitorStat::query()->where('stat_date', '2026-08-26')->count())->toBe(2);
-});
-
-test('analytics rollup is idempotent for the same day', function () {
-    createAnalyticsLog([
-        'visitor_hash' => str_repeat('a', 64),
-        'path' => '/api/v1/holidays',
-        'route_type' => 'api',
-        'duration_ms' => 20,
-    ], '2026-08-26 08:00:00');
-
-    $this->artisan('analytics:rollup', ['--from' => '2026-08-26', '--to' => '2026-08-26', '--limit' => 0, '--force' => true])
-        ->assertSuccessful();
-    $this->artisan('analytics:rollup', ['--from' => '2026-08-26', '--to' => '2026-08-26', '--limit' => 0, '--force' => true])
-        ->assertSuccessful();
-
-    expect(AnalyticsDailyRouteStat::query()->where('stat_date', '2026-08-26')->where('route_type', 'all')->count())->toBe(1)
-        ->and(AnalyticsDailyRouteStat::query()->where('stat_date', '2026-08-26')->where('route_type', 'all')->value('request_count'))->toBe(1);
-});
-
-test('analytics rollup dry run does not write summary rows', function () {
-    createAnalyticsLog([
-        'visitor_hash' => str_repeat('a', 64),
-        'path' => '/api/v1/holidays',
-        'route_type' => 'api',
-        'duration_ms' => 20,
-    ], '2026-08-26 08:00:00');
-
-    $this->artisan('analytics:rollup', [
-        '--from' => '2026-08-26',
-        '--to' => '2026-08-26',
-        '--dry-run' => true,
-    ])
-        ->expectsOutput('Days that would be rolled up: 1')
-        ->assertSuccessful();
-
-    expect(AnalyticsDailyRouteStat::query()->count())->toBe(0);
-});
-
-test('analytics rollup limit processes newest matching days first', function () {
-    createAnalyticsLog(['visitor_hash' => str_repeat('a', 64), 'path' => '/one'], '2026-08-24 12:00:00');
-    createAnalyticsLog(['visitor_hash' => str_repeat('b', 64), 'path' => '/two'], '2026-08-25 12:00:00');
-
-    $this->artisan('analytics:rollup', [
-        '--from' => '2026-08-24',
-        '--to' => '2026-08-25',
-        '--limit' => 1,
-    ])->assertSuccessful();
-
-    expect(
-        AnalyticsDailyRouteStat::query()
-            ->where('route_type', 'all')
-            ->get()
-            ->map(fn (AnalyticsDailyRouteStat $row): string => $row->stat_date->toDateString())
-            ->all()
-    )->toBe(['2026-08-25']);
-});
-
-test('analytics rollup does not queue the same day twice', function () {
-    createAnalyticsLog(['visitor_hash' => str_repeat('a', 64), 'path' => '/one'], '2026-08-26 12:00:00');
-    createAnalyticsLog(['visitor_hash' => str_repeat('b', 64), 'path' => '/two'], '2026-08-25 12:00:00');
-
-    $this->artisan('analytics:rollup', ['--limit' => 2, '--dry-run' => true])
-        ->expectsOutput('Days that would be rolled up: 2')
-        ->expectsOutput(' 2026-08-26')
-        ->expectsOutput(' 2026-08-25')
-        ->assertSuccessful();
-});
-
-test('analytics rollup rejects invalid dates', function () {
-    $this->artisan('analytics:rollup', ['--from' => '26-08-2026'])
-        ->expectsOutput('Dates must use YYYY-MM-DD format.')
-        ->assertFailed();
-});
-
-test('analytics dashboard combines rolled up history with today raw logs', function () {
-    $admin = User::factory()->create(['role' => 'admin']);
-
-    createAnalyticsLog([
-        'visitor_hash' => str_repeat('a', 64),
-        'path' => '/api/v1/holidays',
-        'route_type' => 'api',
-        'duration_ms' => 10,
-    ], '2026-08-26 08:00:00');
-    createAnalyticsLog([
-        'visitor_hash' => str_repeat('a', 64),
-        'path' => '/api/v1/holidays',
-        'route_type' => 'api',
-        'duration_ms' => 30,
-    ], '2026-08-26 09:00:00');
-    createAnalyticsLog([
-        'visitor_hash' => str_repeat('c', 64),
-        'path' => '/api/v1/holidays',
-        'route_type' => 'api',
-        'duration_ms' => 20,
-    ], '2026-08-27 09:00:00');
-
-    $this->artisan('analytics:rollup', ['--from' => '2026-08-26', '--to' => '2026-08-26', '--limit' => 0])
-        ->assertSuccessful();
-
-    Livewire::actingAs($admin)
-        ->test(AnalyticsDashboard::class)
-        ->assertViewHas('totalRequests', 3)
-        ->assertViewHas('anonymousVisitors', 2)
-        ->assertViewHas('apiRequests', 3)
-        ->assertViewHas('avgResponseTime', 20)
-        ->assertDontSee('wire:poll')
-        ->assertSee('Request Stream')
-        ->assertDontSee('Live Request Stream');
-});
-
-test('analytics dashboard today filter reads raw logs without rollup', function () {
-    $admin = User::factory()->create(['role' => 'admin']);
-
-    createAnalyticsLog([
-        'visitor_hash' => str_repeat('d', 64),
-        'path' => '/api/v1/states',
-        'route_type' => 'api',
-        'duration_ms' => 15,
-    ], '2026-08-27 11:00:00');
-
-    Livewire::actingAs($admin)
-        ->test(AnalyticsDashboard::class)
-        ->set('timeframe', 'today')
-        ->assertViewHas('totalRequests', 1)
-        ->assertSee('/api/v1/states');
-});
-
-test('analytics prune deletes daily stats older than retention', function () {
-    AnalyticsDailyRouteStat::query()->create([
-        'stat_date' => '2026-01-01',
-        'route_type' => 'all',
-        'request_count' => 10,
-        'unique_visitors' => 4,
-        'duration_total_ms' => 100,
-        'duration_samples' => 10,
-    ]);
-    AnalyticsDailyRouteStat::query()->create([
-        'stat_date' => '2026-08-20',
-        'route_type' => 'all',
-        'request_count' => 5,
-        'unique_visitors' => 2,
-        'duration_total_ms' => 50,
-        'duration_samples' => 5,
+    DB::table('analytics_daily_route_stats')->insert([
+        ['stat_date' => '2026-07-02', 'route_type' => 'all', 'request_count' => 3],
+        ['stat_date' => '2026-07-02', 'route_type' => 'api', 'request_count' => 3],
+        ['stat_date' => '2026-07-03', 'route_type' => 'all', 'request_count' => 7],
+        ['stat_date' => '2026-07-03', 'route_type' => 'api', 'request_count' => 6],
+        ['stat_date' => '2026-07-04', 'route_type' => 'all', 'request_count' => 0],
     ]);
 
-    config(['analytics.retention_days' => 90]);
+    DB::table('analytics_daily_requests')->insert(['stat_date' => '2026-07-02', 'live_api_requests' => 5]);
 
-    $this->artisan('analytics:prune')
-        ->expectsOutput('Daily analytics stats deleted: 1')
-        ->assertSuccessful();
+    foreach ([1, 2] as $attempt) {
+        $this->artisan('analytics:import-history')
+            ->expectsOutput('Verified 3 historical days, 12 recorded requests (10 API), from 4 surviving raw logs and 5 route rollup rows.')
+            ->assertSuccessful();
 
-    expect(
-        AnalyticsDailyRouteStat::query()
-            ->get()
-            ->map(fn (AnalyticsDailyRouteStat $row): string => $row->stat_date->toDateString())
-            ->all()
-    )->toBe(['2026-08-20']);
+        $this->assertDatabaseCount('analytics_daily_requests', 3);
+        $this->assertDatabaseHas('analytics_daily_requests', [
+            'stat_date' => '2026-07-01',
+            'historical_requests' => 1,
+            'historical_api_requests' => 1,
+        ]);
+        $this->assertDatabaseHas('analytics_daily_requests', [
+            'stat_date' => '2026-07-02',
+            'live_api_requests' => 5,
+            'historical_requests' => 4,
+            'historical_api_requests' => 3,
+        ]);
+        $this->assertDatabaseHas('analytics_daily_requests', [
+            'stat_date' => '2026-07-03',
+            'historical_requests' => 7,
+            'historical_api_requests' => 6,
+        ]);
+    }
+
+    $this->assertDatabaseCount('request_logs', 4);
+    $this->assertDatabaseCount('analytics_daily_route_stats', 5);
 });
 
-/**
- * @param  array<string, mixed>  $overrides
- */
-function createAnalyticsLog(array $overrides, string $createdAt): RequestLog
+test('legacy cleanup requires verified historical counts even when live counts exist', function () {
+    insertLegacyTraffic('2026-07-01 12:00:00', 'api');
+    DB::table('analytics_daily_requests')->insert(['stat_date' => '2026-07-01', 'live_api_requests' => 5]);
+
+    $this->artisan('analytics:import-history', ['--drop-legacy' => true])->assertFailed();
+    $this->assertDatabaseCount('request_logs', 1);
+
+    $this->artisan('analytics:import-history')->assertSuccessful();
+    $this->artisan('analytics:import-history', ['--drop-legacy' => true])->assertSuccessful();
+
+    expect(Schema::hasTable('request_logs'))->toBeFalse()
+        ->and(Schema::hasTable('analytics_daily_route_stats'))->toBeFalse()
+        ->and(Schema::hasTable('analytics_daily_path_stats'))->toBeFalse()
+        ->and(Schema::hasTable('analytics_daily_visitor_stats'))->toBeFalse();
+
+    $this->artisan('analytics:import-history')->assertSuccessful();
+    $this->artisan('analytics:import-history', ['--drop-legacy' => true])->assertSuccessful();
+    $this->assertDatabaseHas('analytics_daily_requests', [
+        'stat_date' => '2026-07-01',
+        'historical_requests' => 1,
+        'historical_api_requests' => 1,
+        'live_api_requests' => 5,
+    ]);
+});
+
+test('legacy cleanup can resume after some tables have been removed', function () {
+    insertLegacyTraffic('2026-07-01 12:00:00', 'api');
+    insertLegacyTraffic('2026-07-01 12:00:01', 'api');
+    DB::table('analytics_daily_route_stats')->insert([
+        'stat_date' => '2026-07-01', 'route_type' => 'api', 'request_count' => 1,
+    ]);
+
+    $this->artisan('analytics:import-history')->assertSuccessful();
+    Schema::drop('request_logs');
+    $this->artisan('analytics:import-history', ['--drop-legacy' => true])->assertSuccessful();
+
+    expect(Schema::hasTable('analytics_daily_route_stats'))->toBeFalse();
+    $this->assertDatabaseHas('analytics_daily_requests', ['historical_api_requests' => 2]);
+});
+
+test('cleanup refuses to drop legacy data changed after the import', function () {
+    insertLegacyTraffic('2026-07-01 12:00:00', 'api');
+    $this->artisan('analytics:import-history')->assertSuccessful();
+
+    insertLegacyTraffic('2026-07-01 12:00:01', 'api');
+    $this->artisan('analytics:import-history', ['--drop-legacy' => true])->assertFailed();
+    $this->assertDatabaseCount('request_logs', 2);
+});
+
+function insertLegacyTraffic(string $createdAt, string $routeType): void
 {
-    $log = RequestLog::query()->create([
-        'visitor_hash' => str_repeat('a', 64),
+    DB::table('request_logs')->insert([
+        'created_at' => $createdAt,
         'method' => 'GET',
-        'path' => '/api/v1/holidays',
-        'full_url' => '/api/v1/holidays',
+        'path' => '/example',
+        'full_url' => '/example',
         'status_code' => 200,
-        'user_agent' => 'Pest',
-        'duration_ms' => 20,
-        'route_type' => 'api',
-        ...$overrides,
+        'route_type' => $routeType,
     ]);
-
-    $log->forceFill(['created_at' => $createdAt])->save();
-
-    return $log->refresh();
 }

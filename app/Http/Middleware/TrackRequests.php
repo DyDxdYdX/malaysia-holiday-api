@@ -2,12 +2,9 @@
 
 namespace App\Http\Middleware;
 
-use App\Models\RequestLog;
-use App\Services\Analytics\UrlSanitizer;
-use App\Services\Analytics\VisitorIdentifier;
 use Closure;
 use Illuminate\Http\Request;
-use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpFoundation\Response;
 
 class TrackRequests
@@ -19,8 +16,6 @@ class TrackRequests
      */
     public function handle(Request $request, Closure $next): Response
     {
-        $request->attributes->set('start_time', microtime(true));
-
         return $next($request);
     }
 
@@ -44,46 +39,25 @@ class TrackRequests
                 return;
             }
 
-            $visitorIdentifier = app(VisitorIdentifier::class);
-            $visitorHash = $visitorIdentifier->hash($request->ip());
+            $daily = DB::table('analytics_daily_requests');
+            $counter = $daily->getGrammar()->wrap('analytics_daily_requests.live_api_requests');
 
-            if ($visitorHash === null) {
-                return;
-            }
-
-            $urlSanitizer = app(UrlSanitizer::class);
-            $startTime = $request->attributes->get('start_time');
-            $durationMs = $startTime ? (int) round((microtime(true) - $startTime) * 1000) : null;
-
-            RequestLog::create([
-                'ip_address' => config('analytics.store_raw_ip', false) ? $request->ip() : null,
-                'visitor_hash' => $visitorHash,
-                'network_prefix' => $visitorIdentifier->networkPrefix($request->ip()),
-                'method' => $request->method(),
-                'path' => $urlSanitizer->sanitizedPath($request),
-                'full_url' => $urlSanitizer->sanitizedUrl($request),
-                'status_code' => $response->getStatusCode(),
-                'user_agent' => $request->userAgent(),
-                'duration_ms' => $durationMs,
-                'user_id' => $request->user()?->id,
-                'route_type' => 'api',
-                'expires_at' => Carbon::now()->addDays(max(1, (int) config('analytics.retention_days', 90))),
-            ]);
+            $daily->upsert(
+                ['stat_date' => now()->toDateString(), 'live_api_requests' => 1],
+                ['stat_date'],
+                ['live_api_requests' => DB::raw($counter.' + 1')],
+            );
         } catch (\Throwable $e) {
             report($e);
         }
     }
 
     /**
-     * Determine if the request path should be excluded from logging.
+     * Determine if the request path should be excluded from counting.
      */
     protected function shouldExclude(string $path, Request $request): bool
     {
         if ($path === 'up' || $request->is('_boost/*') || $request->is('flux/*')) {
-            return true;
-        }
-
-        if ($this->isAnalyticsDashboardLivewireRequest($request)) {
             return true;
         }
 
@@ -107,41 +81,5 @@ class TrackRequests
         $route = $request->route();
 
         return $route !== null && in_array('api', $route->middleware(), true);
-    }
-
-    private function isAnalyticsDashboardLivewireRequest(Request $request): bool
-    {
-        if (! $request->is('livewire/*')) {
-            return false;
-        }
-
-        if ($this->containsAnalyticsDashboardReference($request->input())) {
-            return true;
-        }
-
-        $content = $request->getContent();
-
-        return str_contains($content, 'App\\\\Livewire\\\\Admin\\\\AnalyticsDashboard')
-            || str_contains($content, 'admin.analytics-dashboard');
-    }
-
-    /**
-     * @param  array<mixed>  $payload
-     */
-    private function containsAnalyticsDashboardReference(array $payload): bool
-    {
-        foreach ($payload as $value) {
-            if (is_array($value) && $this->containsAnalyticsDashboardReference($value)) {
-                return true;
-            }
-
-            if (is_string($value)
-                && (str_contains($value, 'App\\\\Livewire\\\\Admin\\\\AnalyticsDashboard')
-                    || str_contains($value, 'admin.analytics-dashboard'))) {
-                return true;
-            }
-        }
-
-        return false;
     }
 }

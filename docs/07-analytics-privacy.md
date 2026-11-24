@@ -1,85 +1,32 @@
 # Analytics and Privacy
 
-## What Is Collected
+The application records request counts by UTC date. The middleware counts API responses with HTTP status 200 and API not-found responses with HTTP status 404, subject to the existing path exclusions. Each eligible response increments one daily counter after the response is sent. `ANALYTICS_ENABLED=false` disables new counting. The analytics counter stores dates and counts only.
 
-The application keeps first-party request analytics in `request_logs` for traffic volume, endpoint usage, route type, status code, response time, and anonymous daily visitor estimates.
+The admin dashboard shows daily, monthly, annual, and all-time recorded traffic. An unavailable period has no recorded API count. Period totals can cover only part of the selected dates. The API historically surpassed **1 million cumulative requests**. The milestone is shown separately because some of the underlying records are unavailable.
 
-New analytics records store:
+## Historical cutover
 
-- `visitor_hash`: a daily HMAC-SHA256 identifier derived from the normalized request IP, current UTC date, and `ANALYTICS_HASH_SECRET`.
-- `path`: the normalized request path.
-- `full_url`: a sanitized relative URL containing only allowlisted UTM parameters.
-- `method`, `status_code`, `user_agent`, `duration_ms`, `user_id`, `route_type`, `created_at`, and `expires_at`.
+The previous daily `analytics:prune` command removed expired raw requests and summaries older than `ANALYTICS_RETENTION_DAYS`, which defaulted to 90 days. Daily counts now have no scheduled retention limit.
 
-Raw IP addresses are processed temporarily to create `visitor_hash`, but `request_logs.ip_address` is `null` by default. Raw analytics IP storage requires `ANALYTICS_STORE_RAW_IP=true`.
-
-## Query Parameters
-
-Analytics URL storage uses an allowlist. Only these query parameters are preserved:
-
-- `utm_source`
-- `utm_medium`
-- `utm_campaign`
-- `utm_term`
-- `utm_content`
-
-All other query parameters are discarded, including tokens, passwords, API keys, authorization codes, email addresses, phone numbers, and identity numbers.
-
-The analytics middleware never logs request bodies, authorization headers, cookies, session identifiers, or CSRF tokens.
-
-## Anonymous Visitor Identifiers
-
-`visitor_hash` rotates daily. It is suitable for daily anonymous visitor estimates, not for identifying unique people across weekly or monthly ranges.
-
-Limitations:
-
-- The same person can appear as different daily identifiers on different UTC dates.
-- Multiple people sharing one public IP can appear as one daily identifier.
-- One person using multiple networks can appear as multiple daily identifiers.
-
-`ANALYTICS_HASH_SECRET` must be set to a cryptographically secure server-side secret. The application does not generate a secret automatically and must never expose this value to frontend JavaScript.
-
-If analytics is enabled but `ANALYTICS_HASH_SECRET` is missing, analytics for that request is skipped safely and a rate-limited configuration warning is written without visitor data.
-
-## Retention
-
-`ANALYTICS_RETENTION_DAYS` controls `request_logs.expires_at` for new records. The `expires_at` value is fixed when each record is created. Changing `ANALYTICS_RETENTION_DAYS` later does not recalculate existing rows.
-
-Completed UTC days are rolled up into `analytics_daily_route_stats`, `analytics_daily_path_stats`, and `analytics_daily_visitor_stats`. The admin dashboard reads those summary tables for historical ranges and queries `request_logs` only for today. Run `php artisan analytics:rollup` once after deploy to backfill, then keep it on the daily schedule. Use `--limit=0` for an unbounded backfill from SSH; the scheduled run defaults to 30 days per execution so shared-hosting time limits are not exceeded.
-
-Run `php artisan analytics:prune` to delete expired request logs and daily summary rows older than `ANALYTICS_RETENTION_DAYS`. The commands are scheduled daily in `routes/console.php`, but production must run Laravel's scheduler:
+Before deploying, back up the database. Once the new code is deployed, let any old requests and scheduled analytics commands finish before importing so the legacy tables stay fixed during verification. Build or deploy the frontend assets using the existing release process.
 
 ```shell
-* * * * * cd /path-to-project && php artisan schedule:run >> /dev/null 2>&1
+php artisan migrate --force --no-interaction
+php artisan analytics:import-history --no-interaction
 ```
 
-Audit logs are separate security records. They are not pruned unless `AUDIT_LOG_PRUNING_ENABLED=true`. When enabled, `AUDIT_LOG_RETENTION_DAYS` controls the audit cutoff.
+The import groups surviving raw rows by UTC day and route type, compares those counts with the old daily rollups, and retains the larger count where the sources overlap. The all-route count also uses the old all-route rollup when it exceeds the combined route counts. The sources lack a shared request watermark, so a partially overlapping day can still be undercounted. The import verifies the daily historical values. It can be rerun against the same sources and the live counter continues independently.
 
-Historical raw analytics IP cleanup is separate:
+Review the reported import totals and the dashboard. With a restorable backup, run the following command to verify the historical counts again and reclaim the legacy tables.
 
 ```shell
-php artisan analytics:anonymize-request-ips --dry-run --before=2026-01-01
-php artisan analytics:anonymize-request-ips --force --before=2026-01-01
+php artisan analytics:import-history --drop-legacy --no-interaction
 ```
 
-This command affects only `request_logs`, requires an explicit cutoff date, and never deletes Laravel sessions or audit logs.
+After cleanup, raw rows, latency samples, endpoint breakdowns and visitor-level data require the backup to restore. If reverting the application, keep a copy of `analytics_daily_requests` so you can preserve traffic recorded since cutover. The previous dashboard reads the legacy tables.
 
-## Proxy Configuration
+## Security and hosting
 
-By default, no reverse proxy is trusted. Configure only explicit trusted proxy IPs or CIDR ranges:
+The daily `audit:prune` command preserves the existing audit-log retention policy. It runs only when `AUDIT_LOG_PRUNING_ENABLED=true`, with the cutoff set by `AUDIT_LOG_RETENTION_DAYS`. Application error logging and admin security audit records are separate from traffic analytics.
 
-```dotenv
-ANALYTICS_TRUSTED_PROXIES=10.0.0.10,10.0.1.0/24
-```
-
-The application does not fetch Cloudflare or provider IP ranges dynamically during requests or application boot. If Cloudflare or a load balancer is used, deployment automation must keep the explicit trusted proxy list current.
-
-## Access
-
-Analytics is available only to authenticated, verified admin users through the admin analytics dashboard. The dashboard displays daily anonymous visitor identifiers using a short hash prefix and does not display raw analytics IP addresses.
-
-Audit log IP addresses are separate from analytics and are retained for admin traceability and security investigations. They are not exposed through public APIs.
-
-## Privacy Notice Draft
-
-This service uses first-party operational analytics to understand traffic volume, endpoint performance, and API usage. We temporarily process your IP address to create a daily rotating anonymous identifier, but we do not store raw IP addresses in normal analytics records by default. Analytics URLs are sanitized and only approved campaign parameters are retained. We do not use third-party analytics, advertising trackers, geolocation services, or request-body tracking.
+`ANALYTICS_TRUSTED_PROXIES` continues to configure explicit trusted proxy IPs or CIDR ranges for Laravel. Hostinger access logs are managed independently.

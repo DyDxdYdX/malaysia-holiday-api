@@ -49,25 +49,22 @@ function drawPoster(data) {
     label(context, 'APPLICATION ANALYTICS', 76, 70, 16, colors.gold, 800);
     context.font = '800 42px system-ui, -apple-system, sans-serif';
     label(context, fitText(context, data.name, 1050), 76, 121, 42, colors.white, 800);
-    label(context, `${data.period}  ·  ${data.route}`, 48, 158, 19, '#cbd5e1', 500);
+    label(context, data.period, 48, 158, 19, '#cbd5e1', 500);
 
     const metrics = [
-        ['TOTAL REQUESTS', data.requests.toLocaleString(), 'Traffic'],
-        ['DAILY ANONYMOUS IDS', data.visitors.toLocaleString(), 'Estimated'],
-        ['API REQUESTS', data.apiRequests.toLocaleString(), 'Endpoints'],
-        ['AVG LATENCY', `${data.latency} ms`, 'Response'],
+        ['RECORDED REQUESTS', data.requests],
+        ['RECORDED API REQUESTS', data.apiRequests],
+        ['ALL-TIME RECORDED API REQUESTS', data.lifetimeApiRequests],
     ];
 
-    metrics.forEach(([title, value, caption], index) => {
-        const x = 48 + index * 282;
-        roundedPanel(context, x, 190, 264, 132, 18, colors.navyLight);
+    metrics.forEach(([title, value], index) => {
+        const x = 48 + index * 376;
+        roundedPanel(context, x, 190, 352, 132, 18, colors.navyLight);
         label(context, title, x + 22, 224, 13, colors.muted, 700);
-        context.font = '800 37px system-ui, -apple-system, sans-serif';
-        label(context, fitText(context, value, 222), x + 22, 274, 37, colors.white, 800);
-        label(context, caption, x + 22, 301, 13, colors.gold, 600);
+        label(context, value?.toLocaleString() ?? '—', x + 22, 274, 37, colors.white, 800);
     });
 
-    label(context, 'TRAFFIC VOLUME', 48, 370, 17, colors.white, 800);
+    label(context, 'API TRAFFIC VOLUME', 48, 370, 17, colors.white, 800);
     const points = Object.entries(data.chart);
     const chartX = 48;
     const chartY = 397;
@@ -85,8 +82,15 @@ function drawPoster(data) {
     context.stroke();
 
     points.forEach(([, count], index) => {
-        const height = Math.max(4, Number(count) / maximum * chartHeight);
         const x = chartX + index * (barWidth + gap);
+
+        if (count === null) {
+            context.fillStyle = colors.muted;
+            context.fillRect(x, chartY + chartHeight - 2, barWidth / 2, 1);
+            return;
+        }
+
+        const height = Math.max(4, count / maximum * chartHeight);
         const gradient = context.createLinearGradient(0, chartY + chartHeight - height, 0, chartY + chartHeight);
         gradient.addColorStop(0, colors.red);
         gradient.addColorStop(1, '#991b1b');
@@ -105,7 +109,7 @@ function drawPoster(data) {
 
     context.fillStyle = '#334155';
     context.fillRect(48, 578, 1104, 1);
-    label(context, 'Daily anonymous IDs are estimates, not unique people.', 48, 606, 13, colors.muted);
+    label(context, 'Dashed markers indicate unavailable counts. Totals reflect recorded traffic.', 48, 606, 13, colors.muted);
     context.textAlign = 'right';
     label(context, 'MALAYSIA HOLIDAY API', 1152, 606, 13, colors.gold, 800);
 

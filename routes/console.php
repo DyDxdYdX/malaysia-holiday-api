@@ -8,5 +8,4 @@ Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
 
-Schedule::command('analytics:rollup')->daily()->withoutOverlapping();
-Schedule::command('analytics:prune')->daily();
+Schedule::command('audit:prune')->daily();

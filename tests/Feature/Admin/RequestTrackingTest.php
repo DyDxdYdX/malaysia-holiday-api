@@ -1,56 +1,72 @@
 <?php
 
 use App\Livewire\Admin\AnalyticsDashboard;
-use App\Models\RequestLog;
 use App\Models\User;
-use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Database\QueryException;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Exceptions;
+use Illuminate\Support\Facades\Schema;
 use Livewire\Livewire;
 
-uses(RefreshDatabase::class);
-
-beforeEach(function () {
-    config([
-        'analytics.enabled' => true,
-        'analytics.hash_secret' => 'testing-analytics-secret',
-        'analytics.store_raw_ip' => false,
-        'analytics.store_network_prefix' => false,
-    ]);
-});
-
 test('web requests are not tracked', function () {
-    expect(RequestLog::count())->toBe(0);
+    expect(DB::table('analytics_daily_requests')->count())->toBe(0);
 
     $this->get('/')->assertSuccessful();
 
-    expect(RequestLog::count())->toBe(0);
+    expect(DB::table('analytics_daily_requests')->count())->toBe(0);
 });
 
-test('api requests are tracked and logged as api route type', function () {
-    $this->get('/api/v1/states')
-        ->assertStatus(200);
+test('api requests increment one daily row with one analytics query each', function () {
+    $this->travelTo(now()->setDate(2026, 11, 24)->startOfDay());
 
-    expect(RequestLog::count())->toBe(1);
+    $analyticsQueries = [];
+    DB::listen(function ($query) use (&$analyticsQueries): void {
+        if (str_contains($query->sql, 'analytics_daily_requests')) {
+            $analyticsQueries[] = $query->sql;
+        }
+    });
 
-    $log = RequestLog::first();
-    expect($log->route_type)->toBe('api');
-    expect($log->path)->toBe('/api/v1/states');
-    expect($log->status_code)->toBe(200);
+    $this->get('/api/v1/states')->assertSuccessful();
+    $this->get('/api/v1/states')->assertSuccessful();
+
+    expect($analyticsQueries)->toHaveCount(2);
+    $this->assertDatabaseCount('analytics_daily_requests', 1);
+    $this->assertDatabaseCount('request_logs', 0);
+    $this->assertDatabaseHas('analytics_daily_requests', [
+        'stat_date' => '2026-11-24',
+        'live_api_requests' => 2,
+    ]);
+
+    $this->travel(1)->day();
+    $this->get('/api/v1/states')->assertSuccessful();
+    $this->assertDatabaseHas('analytics_daily_requests', [
+        'stat_date' => '2026-11-25',
+        'live_api_requests' => 1,
+    ]);
 });
 
 test('api not found requests are tracked', function () {
-    $this->getJson('/api/v1/does-not-exist')
-        ->assertNotFound();
+    $this->getJson('/api/v1/does-not-exist')->assertNotFound();
 
-    expect(RequestLog::count())->toBe(1);
-    expect(RequestLog::first()->route_type)->toBe('api');
-    expect(RequestLog::first()->status_code)->toBe(404);
+    $this->assertDatabaseHas('analytics_daily_requests', ['live_api_requests' => 1]);
+});
+
+test('analytics database failures are reported and the api still answers', function () {
+    Exceptions::fake();
+    Schema::drop('analytics_daily_requests');
+
+    $this->getJson('/api/v1/states')
+        ->assertSuccessful()
+        ->assertJsonStructure(['data']);
+
+    Exceptions::assertReported(QueryException::class);
 });
 
 test('non-api pages and non-200 api responses are not tracked', function () {
     $this->get('/api/docs')->assertSuccessful();
     $this->getJson('/api/v1/holidays?year=not-a-year')->assertUnprocessable();
 
-    expect(RequestLog::count())->toBe(0);
+    expect(DB::table('analytics_daily_requests')->count())->toBe(0);
 });
 
 test('admin requests are not tracked', function () {
@@ -60,7 +76,7 @@ test('admin requests are not tracked', function () {
         ->get('/admin/sources')
         ->assertStatus(200);
 
-    expect(RequestLog::count())->toBe(0);
+    expect(DB::table('analytics_daily_requests')->count())->toBe(0);
 });
 
 test('excluded paths and assets are not tracked', function () {
@@ -68,7 +84,7 @@ test('excluded paths and assets are not tracked', function () {
     $this->get('/css/app.css');
     $this->get('/up');
 
-    expect(RequestLog::count())->toBe(0);
+    expect(DB::table('analytics_daily_requests')->count())->toBe(0);
 });
 
 test('guests are redirected away from analytics dashboard', function () {
@@ -76,103 +92,60 @@ test('guests are redirected away from analytics dashboard', function () {
         ->assertRedirect(route('login'));
 });
 
-test('admins can view the analytics dashboard and interact with it', function () {
+test('admins can view daily monthly yearly and all-time recorded traffic', function () {
+    $this->travelTo(now()->setDate(2026, 11, 24)->startOfDay());
     $admin = User::factory()->create(['role' => 'admin']);
 
-    RequestLog::create([
-        'visitor_hash' => str_repeat('a', 64),
-        'method' => 'GET',
-        'path' => '/',
-        'full_url' => '/',
-        'status_code' => 200,
-        'user_agent' => 'Symfony',
-        'duration_ms' => 50,
-        'route_type' => 'web',
+    DB::table('analytics_daily_requests')->insert([
+        ['stat_date' => '2023-04-01', 'live_api_requests' => 0, 'historical_requests' => 10, 'historical_api_requests' => 8],
+        ['stat_date' => '2025-09-12', 'live_api_requests' => 0, 'historical_requests' => 7, 'historical_api_requests' => 5],
+        ['stat_date' => '2026-01-01', 'live_api_requests' => 0, 'historical_requests' => 4, 'historical_api_requests' => 0],
+        ['stat_date' => '2026-11-02', 'live_api_requests' => 3, 'historical_requests' => 0, 'historical_api_requests' => 0],
+        ['stat_date' => '2026-11-24', 'live_api_requests' => 2, 'historical_requests' => 0, 'historical_api_requests' => 0],
     ]);
 
-    RequestLog::create([
-        'visitor_hash' => str_repeat('b', 64),
-        'method' => 'GET',
-        'path' => '/api/v1/states',
-        'full_url' => '/api/v1/states',
-        'status_code' => 200,
-        'user_agent' => 'Guzzle',
-        'duration_ms' => 120,
-        'route_type' => 'api',
-    ]);
-
-    $this->actingAs($admin)
-        ->get('/admin/analytics')
-        ->assertStatus(200);
+    $this->actingAs($admin)->get('/admin/analytics')->assertSuccessful();
 
     Livewire::actingAs($admin)
         ->test(AnalyticsDashboard::class)
         ->assertSee('Application Analytics')
         ->assertSee('Download poster')
         ->assertSee('data-analytics-poster', false)
-        ->assertSee('"requests":2', false)
-        ->assertSee('Visitor aaaaaaaa')
-        ->assertSee('Visitor bbbbbbbb')
-        ->assertSee('/api/v1/states')
+        ->assertSee('surpassed 1 million cumulative requests')
         ->set('timeframe', 'today')
-        ->assertSet('timeframe', 'today')
-        ->set('routeType', 'api')
-        ->assertSet('routeType', 'api')
-        ->assertSee('"requests":1', false)
-        ->assertSee('"route":"API traffic"', false)
-        ->set('search', '/api/v1/states')
-        ->assertSee('/api/v1/states');
+        ->assertViewHas('chartData', ['2026-11-24' => 2])
+        ->assertViewHas('lifetimeApiRequests', 18)
+        ->set('timeframe', 'month')
+        ->assertViewHas('apiRequests', 5)
+        ->assertViewHas('chartData', fn (array $chart): bool => $chart['2026-11-02'] === 3 && $chart['2026-11-03'] === null)
+        ->set('timeframe', 'year')
+        ->assertViewHas('totalRequests', 9)
+        ->assertViewHas('chartData', fn (array $chart): bool => $chart['2026-01'] === null && $chart['2026-11'] === 5)
+        ->set('timeframe', 'all')
+        ->assertViewHas('totalRequests', 26)
+        ->assertViewHas('apiRequests', 18)
+        ->assertViewHas('chartData', [2023 => 8, 2024 => null, 2025 => 5, 2026 => 5])
+        ->call('openCustomRange')
+        ->assertSet('isCustomRangeOpen', true)
+        ->set('customStartDate', '2025-09-01')
+        ->set('customEndDate', '2025-09-30')
+        ->call('applyCustomRange')
+        ->assertHasNoErrors()
+        ->assertSet('isCustomRangeOpen', false)
+        ->assertViewHas('totalRequests', 7)
+        ->assertViewHas('apiRequests', 5)
+        ->assertViewHas('lifetimeApiRequests', 18);
 });
 
-test('admins can view all-time analytics and apply a custom time range', function () {
+test('an unrecorded day displays an unavailable count instead of zero', function () {
     $admin = User::factory()->create(['role' => 'admin']);
-
-    $oldLog = RequestLog::create([
-        'visitor_hash' => str_repeat('c', 64),
-        'method' => 'GET',
-        'path' => '/old-request',
-        'full_url' => '/old-request',
-        'status_code' => 200,
-        'user_agent' => 'Pest',
-        'duration_ms' => 80,
-        'route_type' => 'web',
-    ]);
-    $oldLog->forceFill(['created_at' => '2025-01-15 12:00:00'])->save();
-
-    $recentLog = RequestLog::create([
-        'visitor_hash' => str_repeat('d', 64),
-        'method' => 'GET',
-        'path' => '/recent-request',
-        'full_url' => '/recent-request',
-        'status_code' => 200,
-        'user_agent' => 'Pest',
-        'duration_ms' => 100,
-        'route_type' => 'web',
-    ]);
-    $recentLog->forceFill(['created_at' => '2026-07-15 12:00:00'])->save();
-
-    $this->artisan('analytics:rollup', [
-        '--from' => '2025-01-15',
-        '--to' => '2026-07-15',
-        '--limit' => 0,
-    ])->assertSuccessful();
 
     Livewire::actingAs($admin)
         ->test(AnalyticsDashboard::class)
-        ->assertSee('All Time')
-        ->assertSee('Time Range')
-        ->set('timeframe', 'all')
-        ->assertViewHas('totalRequests', 2)
-        ->call('openCustomRange')
-        ->assertSet('isCustomRangeOpen', true)
-        ->set('customStartDate', '2026-07-01')
-        ->set('customEndDate', '2026-07-31')
-        ->call('applyCustomRange')
-        ->assertHasNoErrors()
-        ->assertSet('timeframe', 'custom')
-        ->assertSet('isCustomRangeOpen', false)
-        ->assertSee('"period":"2026-07-01', false)
-        ->assertViewHas('totalRequests', 1);
+        ->set('timeframe', 'today')
+        ->assertViewHas('apiRequests', null)
+        ->assertViewHas('chartData', [now()->toDateString() => null])
+        ->assertSee('Unavailable');
 });
 
 test('custom analytics time range requires the start date to precede the end date', function () {
