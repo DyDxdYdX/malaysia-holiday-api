@@ -6,6 +6,7 @@ use App\Ai\Agents\HolidayPdfExtractionAgent;
 use App\Models\HolidayImportBatch;
 use App\Services\Holidays\HolidayImportService;
 use App\Support\AuditLogger;
+use App\Support\MalaysiaStates;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Laravel\Ai\Enums\Lab;
@@ -16,7 +17,7 @@ class ExtractHolidayPdf implements ShouldQueue
 {
     use Queueable;
 
-    public int $timeout = 180;
+    public int $timeout = 360;
 
     public int $tries = 2;
 
@@ -60,7 +61,7 @@ class ExtractHolidayPdf implements ShouldQueue
             model: $model,
             timeout: $this->timeout,
         );
-        $responsePayload = $this->prepareManualStateReviewRows($response->toArray());
+        $responsePayload = $this->prepareExtractedRows($response->toArray());
 
         $batch->update([
             'ai_raw_response' => $responsePayload,
@@ -97,46 +98,76 @@ class ExtractHolidayPdf implements ShouldQueue
 
     private function prompt(HolidayImportBatch $batch): string
     {
-        return "Extract text metadata for public holiday rows for source year {$batch->year}. Do not extract or infer state applicability; admins will choose state applicability manually.";
+        return "Extract all public holiday rows and their exact per-state checkmark applicability for source year {$batch->year}. Verify each row's 16 state columns visually from left to right (KUL to TRG).";
     }
 
     /**
      * @param  array<string, mixed>  $response
      * @return array<string, mixed>
      */
-    private function prepareManualStateReviewRows(array $response): array
+    private function prepareExtractedRows(array $response): array
     {
         $rows = is_array($response['rows'] ?? null) ? $response['rows'] : [];
+        $prepared = [];
+        $indexByKey = [];
 
-        $response['rows'] = array_values(array_map(function (mixed $row, int $index): array {
-            $row = is_array($row) ? $row : [];
+        foreach ($rows as $index => $rawRow) {
+            $row = is_array($rawRow) ? $rawRow : [];
             $rowNumber = (int) ($row['row_number'] ?? $index + 1);
-            $warnings = array_values(array_unique(array_merge(
-                $this->stringList($row['warnings'] ?? []),
-                ['State applicability requires manual review.'],
-            )));
-
             $source = is_array($row['source'] ?? null) ? $row['source'] : [];
             $rawText = (string) ($source['raw_row_text'] ?? '');
+            $rawName = (string) ($row['name'] ?? '');
+            $cleanName = $this->cleanName($row['name'] ?? null);
+            $marker = $this->normalizeMarker($row['marker'] ?? null);
+            $scope = $this->scopeFromMarker($marker, $row['scope'] ?? null);
+            $states = $this->extractStates($row['states'] ?? null, $row['state_codes'] ?? null);
+            $stateCodes = array_keys(array_filter($states));
 
-            return [
+            $normalizedRow = [
                 'row_number' => $rowNumber,
                 'year' => $row['year'] ?? null,
-                'name' => $row['name'] ?? null,
-                'date' => $row['date'] ?? null,
+                'name' => $cleanName,
+                'date' => is_string($row['date'] ?? null) ? trim($row['date']) : ($row['date'] ?? null),
                 'day_name' => $row['day_name'] ?? null,
-                'marker' => $row['marker'] ?? null,
-                'scope' => $this->scopeFromMarker($row['marker'] ?? null, $row['scope'] ?? null),
-                'state_codes' => [],
-                'type' => $this->typeFromMarker($row['marker'] ?? null),
+                'marker' => $marker,
+                'scope' => $scope,
+                'states' => $states,
+                'state_codes' => $stateCodes,
+                'type' => $this->typeFromMarker($marker, $scope),
                 'is_subject_to_change' => (bool) ($row['is_subject_to_change'] ?? false)
-                    || str_contains((string) ($row['name'] ?? ''), '*')
+                    || str_contains($rawName, '*')
                     || str_contains($rawText, '*'),
                 'source' => $row['source'] ?? null,
-                'warnings' => $warnings,
+                'warnings' => $this->stringList($row['warnings'] ?? []),
                 'confidence' => $this->confidence($row['confidence'] ?? null),
             ];
-        }, $rows, array_keys($rows)));
+
+            $mergeKey = $this->mergeKey($normalizedRow);
+
+            if ($mergeKey !== null && isset($indexByKey[$mergeKey])) {
+                $existingIndex = $indexByKey[$mergeKey];
+                $prepared[$existingIndex] = $this->mergeRows($prepared[$existingIndex], $normalizedRow);
+
+                continue;
+            }
+
+            if ($mergeKey !== null) {
+                $indexByKey[$mergeKey] = count($prepared);
+            }
+
+            $prepared[] = $normalizedRow;
+        }
+
+        $response['rows'] = array_values(array_map(function (array $row): array {
+            if ($row['state_codes'] === []) {
+                $row['warnings'] = array_values(array_unique(array_merge(
+                    $row['warnings'],
+                    ['State applicability requires manual review.'],
+                )));
+            }
+
+            return $row;
+        }, $prepared));
 
         return $response;
     }
@@ -200,13 +231,159 @@ class ExtractHolidayPdf implements ShouldQueue
         };
     }
 
-    private function typeFromMarker(mixed $marker): string
+    private function typeFromMarker(mixed $marker, ?string $scope = null): string
     {
         return match ($marker) {
             'P' => 'federal',
             'N' => 'state',
-            default => 'custom',
+            'P/N' => 'custom',
+            default => match ($scope) {
+                'federal' => 'federal',
+                'state' => 'state',
+                default => 'custom',
+            },
         };
+    }
+
+    private function normalizeMarker(mixed $marker): ?string
+    {
+        if (! is_string($marker)) {
+            return null;
+        }
+
+        $normalized = strtoupper(str_replace(' ', '', trim($marker)));
+
+        return in_array($normalized, ['P', 'N', 'P/N'], true) ? $normalized : null;
+    }
+
+    private function cleanName(mixed $name): ?string
+    {
+        if (! is_string($name)) {
+            return null;
+        }
+
+        $cleaned = preg_replace('/(?:\s*\*|\s*\(\s*P\s*\)\s*\/\s*\(\s*N\s*\)|\s*\(\s*[PN]\s*\))+\s*$/i', '', trim($name));
+        $cleaned = trim((string) $cleaned);
+
+        return $cleaned !== '' ? $cleaned : null;
+    }
+
+    /**
+     * @return array<string, bool>
+     */
+    private function extractStates(mixed $states, mixed $fallbackStateCodes = null): array
+    {
+        $grid = [];
+        $pdfCodes = MalaysiaStates::pdfCodes();
+
+        if (is_array($states)) {
+            $upperStates = array_change_key_case($states, CASE_UPPER);
+
+            foreach ($pdfCodes as $code) {
+                $grid[$code] = filter_var($upperStates[$code] ?? false, FILTER_VALIDATE_BOOL);
+            }
+
+            return $grid;
+        }
+
+        $fallback = $this->parseStateCodes($fallbackStateCodes);
+
+        foreach ($pdfCodes as $code) {
+            $grid[$code] = in_array($code, $fallback, true);
+        }
+
+        return $grid;
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function parseStateCodes(mixed $value): array
+    {
+        if (is_string($value)) {
+            $value = preg_split('/[\s,|]+/', $value) ?: [];
+        }
+
+        if (! is_array($value)) {
+            return [];
+        }
+
+        $valid = MalaysiaStates::pdfCodes();
+
+        return array_values(array_unique(array_filter(array_map(
+            fn (mixed $code): string => strtoupper(trim((string) $code)),
+            $value,
+        ), fn (string $code): bool => in_array($code, $valid, true))));
+    }
+
+    /**
+     * @param  array<string, mixed>  $row
+     */
+    private function mergeKey(array $row): ?string
+    {
+        $year = $row['year'] ?? null;
+        $date = is_string($row['date'] ?? null) ? trim($row['date']) : '';
+        $name = is_string($row['name'] ?? null) ? mb_strtolower(trim($row['name'])) : '';
+
+        if ($year === null || $date === '' || $name === '') {
+            return null;
+        }
+
+        return "{$year}|{$date}|{$name}";
+    }
+
+    /**
+     * Merge split Persekutuan/Negeri rows for the same holiday date and name.
+     *
+     * @param  array<string, mixed>  $existing
+     * @param  array<string, mixed>  $incoming
+     * @return array<string, mixed>
+     */
+    private function mergeRows(array $existing, array $incoming): array
+    {
+        $mergedStates = [];
+
+        foreach (MalaysiaStates::pdfCodes() as $code) {
+            $mergedStates[$code] = (bool) ($existing['states'][$code] ?? false)
+                || (bool) ($incoming['states'][$code] ?? false);
+        }
+
+        $marker = $this->mergeMarkers($existing['marker'], $incoming['marker']);
+        $scope = $this->mergeScopes($marker, $existing['scope'], $incoming['scope']);
+
+        return [
+            ...$existing,
+            'marker' => $marker,
+            'scope' => $scope,
+            'type' => $this->typeFromMarker($marker, $scope),
+            'states' => $mergedStates,
+            'state_codes' => array_keys(array_filter($mergedStates)),
+            'is_subject_to_change' => (bool) $existing['is_subject_to_change'] || (bool) $incoming['is_subject_to_change'],
+            'warnings' => array_values(array_unique(array_merge($existing['warnings'], $incoming['warnings']))),
+            'confidence' => min((float) $existing['confidence'], (float) $incoming['confidence']),
+        ];
+    }
+
+    private function mergeMarkers(?string $first, ?string $second): ?string
+    {
+        if ($first === 'P/N' || $second === 'P/N') {
+            return 'P/N';
+        }
+
+        if ($first !== null && $second !== null && $first !== $second) {
+            return 'P/N';
+        }
+
+        return $first ?? $second;
+    }
+
+    private function mergeScopes(?string $marker, string $first, string $second): string
+    {
+        if ($marker === 'P/N' || ($first !== $second && in_array('federal', [$first, $second], true) && in_array('state', [$first, $second], true))) {
+            return 'federal_and_state';
+        }
+
+        return $this->scopeFromMarker($marker, $first);
     }
 
     /**

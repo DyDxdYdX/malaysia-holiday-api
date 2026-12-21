@@ -11,9 +11,35 @@ use App\Models\HolidaySource;
 use App\Models\User;
 use App\Services\Holidays\HolidayImportService;
 use App\Support\MalaysiaStates;
+use Illuminate\JsonSchema\JsonSchemaTypeFactory;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
+
+/**
+ * Build a 16-column JPM state grid map with the given checked codes set to true.
+ *
+ * @param  list<string>  $checked
+ * @return array<string, bool>
+ */
+function pdfStateGrid(array $checked): array
+{
+    $grid = [];
+
+    foreach (MalaysiaStates::pdfCodes() as $code) {
+        $grid[$code] = in_array($code, $checked, true);
+    }
+
+    return $grid;
+}
+
+test('holiday pdf extraction schema includes all 16 state columns in jpm order', function () {
+    $schema = (new HolidayPdfExtractionAgent)->schema(new JsonSchemaTypeFactory);
+    $rowSchema = $schema['rows']->toArray()['items'];
+
+    expect($rowSchema['properties'])->toHaveKey('states')
+        ->and(array_keys($rowSchema['properties']['states']['properties']))->toBe(MalaysiaStates::pdfCodes());
+});
 
 test('pdf extraction queues a job for pdf sources', function () {
     Queue::fake();
@@ -42,7 +68,7 @@ test('pdf extraction queues a job for pdf sources', function () {
     expect($batch->refresh())
         ->import_method->toBe('pdf_ai')
         ->provider->toBe('gemini')
-        ->model->toBe('gemini-2.5-flash-lite')
+        ->model->toBe(config('ai.holiday_pdf_extraction_model'))
         ->status->toBe('draft');
 });
 
@@ -128,7 +154,7 @@ test('pdf extraction rejects non pdf sources', function () {
     Queue::assertNothingPushed();
 });
 
-test('pdf extraction job stores ai rows warnings counts and draft holidays', function () {
+test('pdf extraction job stores ai rows states warnings counts and draft holidays', function () {
     Storage::fake();
     Storage::put('sources/hka-2026.pdf', 'fake pdf content');
 
@@ -164,6 +190,7 @@ test('pdf extraction job stores ai rows warnings counts and draft holidays', fun
                 'day_name' => 'Sabtu',
                 'marker' => 'N',
                 'scope' => 'state',
+                'states' => pdfStateGrid(['LBN', 'SBH']),
                 'is_subject_to_change' => false,
                 'source' => [
                     'page_number' => 4,
@@ -182,6 +209,7 @@ test('pdf extraction job stores ai rows warnings counts and draft holidays', fun
                 'day_name' => 'Isnin',
                 'marker' => 'P',
                 'scope' => 'federal',
+                'states' => pdfStateGrid(MalaysiaStates::pdfCodes()),
                 'is_subject_to_change' => true,
                 'source' => [
                     'page_number' => 5,
@@ -198,42 +226,118 @@ test('pdf extraction job stores ai rows warnings counts and draft holidays', fun
 
     (new ExtractHolidayPdf($batch->id))->handle(app(HolidayImportService::class));
 
+    $firstRow = HolidayImportRow::query()->orderBy('row_number')->firstOrFail();
+    $firstHoliday = Holiday::query()->orderBy('date')->firstOrFail();
+
     expect($batch->refresh())
         ->status->toBe('review_required')
         ->total_rows->toBe(2)
         ->valid_rows->toBe(2)
-        ->warning_rows->toBe(2)
+        ->warning_rows->toBe(1)
         ->invalid_rows->toBe(0)
         ->ai_raw_response->toBeArray()
         ->and($batch->refresh()->ai_raw_response['extraction_notes'] ?? null)->toBe('Extracted from table.')
         ->and(HolidayImportRow::query()->count())->toBe(2)
         ->and(Holiday::query()->where('status', 'draft')->count())->toBe(2)
-        ->and(AuditLog::query()->where('action', 'pdf_parse_completed')->exists())->toBeTrue();
-
-    expect(HolidayImportRow::query()->firstOrFail()->warnings)
-        ->toContain('State applicability requires manual review.')
-        ->and(Holiday::query()->firstOrFail()->stateCodes())->toBe([]);
+        ->and(AuditLog::query()->where('action', 'pdf_parse_completed')->exists())->toBeTrue()
+        ->and($firstRow->warnings)->toBe([])
+        ->and($firstHoliday->stateCodes())->toBe(['LBN', 'SBH']);
 
     HolidayPdfExtractionAgent::assertPrompted(fn ($prompt): bool => $prompt->attachments->isNotEmpty());
 });
 
-test('pdf extraction ignores ai state codes and leaves states for manual review', function () {
+test('pdf extraction extracts checked states cleans markers and preserves unchecked columns', function () {
     Storage::fake();
-    Storage::put('sources/hka-2026.pdf', 'fake pdf content');
+    Storage::put('sources/hka-2025.pdf', 'fake pdf content');
 
     $user = User::factory()->create(['role' => 'admin']);
     $source = HolidaySource::create([
-        'year' => 2026,
-        'source_name' => 'JPM PDF 2026',
+        'year' => 2025,
+        'source_name' => 'JPM PDF 2025',
         'source_type' => 'federal_pdf',
-        'file_path' => 'sources/hka-2026.pdf',
+        'file_path' => 'sources/hka-2025.pdf',
         'status' => 'draft',
         'uploaded_by' => $user->id,
         'uploaded_at' => now(),
     ]);
     $batch = HolidayImportBatch::create([
         'holiday_source_id' => $source->id,
-        'year' => 2026,
+        'year' => 2025,
+        'status' => 'draft',
+        'import_method' => 'pdf_ai',
+        'provider' => 'gemini',
+        'model' => 'gemini-2.5-flash-lite',
+        'started_at' => now(),
+        'imported_by' => $user->id,
+        'imported_at' => now(),
+    ]);
+
+    $deepavaliStates = array_values(array_diff(MalaysiaStates::pdfCodes(), ['SWK']));
+
+    HolidayPdfExtractionAgent::fake([[
+        'rows' => [
+            [
+                'row_number' => 45,
+                'year' => 2025,
+                'name' => 'Hari Deepavali * (P)',
+                'date' => '2025-10-20',
+                'day_name' => 'Isnin',
+                'marker' => 'P',
+                'scope' => 'federal',
+                'states' => pdfStateGrid($deepavaliStates),
+                'is_subject_to_change' => false,
+                'source' => [
+                    'page_number' => 6,
+                    'table_title' => 'JADUAL HARI KELEPASAN AM PERSEKUTUAN DAN NEGERI 2025',
+                    'raw_row_text' => 'Hari Deepavali * (P) 20 Oktober Isnin',
+                    'raw_marker' => 'P',
+                ],
+                'warnings' => [],
+                'confidence' => 0.98,
+            ],
+        ],
+        'extraction_notes' => 'Extracted from combined table.',
+    ]]);
+
+    (new ExtractHolidayPdf($batch->id))->handle(app(HolidayImportService::class));
+
+    $row = HolidayImportRow::query()->firstOrFail();
+    $holiday = Holiday::query()->firstOrFail();
+
+    expect($row->raw_payload)
+        ->name->toBe('Hari Deepavali')
+        ->state_codes->toBe($deepavaliStates)
+        ->is_subject_to_change->toBeTrue()
+        ->warnings->toBe([])
+        ->confidence->toBe(0.98)
+        ->and($row->normalized_payload)
+        ->name->toBe('Hari Deepavali')
+        ->state_codes->toBe(implode(',', $deepavaliStates))
+        ->is_subject_to_change->toBeTrue()
+        ->source_note->toContain('Page 6')
+        ->and($holiday->name)->toBe('Hari Deepavali')
+        ->and($holiday->stateCodes())->not->toContain('SWK')
+        ->and($holiday->stateCodes())->toHaveCount(15)
+        ->and($holiday->is_subject_to_change)->toBeTrue();
+});
+
+test('pdf extraction merges split federal and state rows for the same holiday date and name', function () {
+    Storage::fake();
+    Storage::put('sources/hka-2023.pdf', 'fake pdf content');
+
+    $user = User::factory()->create(['role' => 'admin']);
+    $source = HolidaySource::create([
+        'year' => 2023,
+        'source_name' => 'JPM PDF 2023',
+        'source_type' => 'federal_pdf',
+        'file_path' => 'sources/hka-2023.pdf',
+        'status' => 'draft',
+        'uploaded_by' => $user->id,
+        'uploaded_at' => now(),
+    ]);
+    $batch = HolidayImportBatch::create([
+        'holiday_source_id' => $source->id,
+        'year' => 2023,
         'status' => 'draft',
         'import_method' => 'pdf_ai',
         'provider' => 'gemini',
@@ -246,48 +350,63 @@ test('pdf extraction ignores ai state codes and leaves states for manual review'
     HolidayPdfExtractionAgent::fake([[
         'rows' => [
             [
-                'row_number' => 46,
-                'year' => 2026,
-                'name' => 'Hari Deepavali',
-                'date' => '2026-11-08',
-                'day_name' => 'Ahad',
+                'row_number' => 7,
+                'year' => 2023,
+                'name' => 'Hari Raya Qurban (Hari Kedua) *',
+                'date' => '2023-06-30',
+                'day_name' => 'Jumaat',
                 'marker' => 'P',
                 'scope' => 'federal',
-                'state_codes' => ['KUL', 'LBN', 'PJY', 'JHR', 'KDH', 'KTN', 'MLK', 'NSN', 'PHG', 'PRK', 'PLS', 'PNG', 'SBH', 'SWK', 'SGR', 'TRG'],
-                'is_subject_to_change' => false,
+                'states' => pdfStateGrid(['KTN', 'TRG']),
+                'is_subject_to_change' => true,
                 'source' => [
-                    'page_number' => 6,
-                    'table_title' => 'JADUAL HARI KELEPASAN AM PERSEKUTUAN DAN NEGERI 2026',
-                    'raw_row_text' => 'Hari Deepavali * (P) 8 November Ahad',
+                    'page_number' => 1,
+                    'table_title' => 'JADUAL HARI KELEPASAN AM PERSEKUTUAN 2023',
+                    'raw_row_text' => 'Hari Raya Qurban (Hari Kedua) * 30 Jun Jumaat',
                     'raw_marker' => 'P',
                 ],
                 'warnings' => [],
-                'confidence' => 0.98,
+                'confidence' => 0.96,
+            ],
+            [
+                'row_number' => 20,
+                'year' => 2023,
+                'name' => 'Hari Raya Qurban (Hari Kedua)',
+                'date' => '2023-06-30',
+                'day_name' => 'Jumaat',
+                'marker' => 'N',
+                'scope' => 'state',
+                'states' => pdfStateGrid(['KDH', 'PLS']),
+                'is_subject_to_change' => false,
+                'source' => [
+                    'page_number' => 3,
+                    'table_title' => 'JADUAL HARI KELEPASAN AM NEGERI 2023',
+                    'raw_row_text' => 'Hari Raya Qurban (Hari Kedua) * 30 Jun Jumaat',
+                    'raw_marker' => 'N',
+                ],
+                'warnings' => [],
+                'confidence' => 0.91,
             ],
         ],
-        'extraction_notes' => 'Extracted from table.',
+        'extraction_notes' => 'Extracted from separate tables.',
     ]]);
 
     (new ExtractHolidayPdf($batch->id))->handle(app(HolidayImportService::class));
 
-    $row = HolidayImportRow::query()->firstOrFail();
     $holiday = Holiday::query()->firstOrFail();
 
-    expect($row->raw_payload)
-        ->state_codes->toBe([])
-        ->is_subject_to_change->toBeTrue()
-        ->warnings->toContain('State applicability requires manual review.')
-        ->confidence->toBe(0.98)
-        ->and($row->normalized_payload)
-        ->state_codes->toBe('')
-        ->is_subject_to_change->toBeTrue()
-        ->source_note->toContain('Page 6')
-        ->and($holiday)
-        ->state_codes->toBe('')
-        ->is_subject_to_change->toBeTrue();
+    expect($batch->refresh())
+        ->total_rows->toBe(1)
+        ->valid_rows->toBe(1)
+        ->invalid_rows->toBe(0)
+        ->and($holiday->name)->toBe('Hari Raya Qurban (Hari Kedua)')
+        ->and($holiday->scope)->toBe('federal_and_state')
+        ->and($holiday->type)->toBe('custom')
+        ->and($holiday->is_subject_to_change)->toBeTrue()
+        ->and($holiday->stateCodes())->toBe(['KDH', 'KTN', 'PLS', 'TRG']);
 });
 
-test('batch review displays manual state checkboxes for pdf draft holidays', function () {
+test('batch review displays manual state review prompt when ai returns no states', function () {
     Storage::fake();
     Storage::put('sources/hka-2026.pdf', 'fake pdf content');
 
@@ -323,6 +442,7 @@ test('batch review displays manual state checkboxes for pdf draft holidays', fun
                 'day_name' => 'Selasa',
                 'marker' => 'P',
                 'scope' => 'federal',
+                'states' => pdfStateGrid([]),
                 'is_subject_to_change' => false,
                 'source' => [
                     'page_number' => 1,
@@ -339,7 +459,9 @@ test('batch review displays manual state checkboxes for pdf draft holidays', fun
 
     (new ExtractHolidayPdf($batch->id))->handle(app(HolidayImportService::class));
 
-    $holiday = Holiday::query()->firstOrFail();
+    expect(HolidayImportRow::query()->firstOrFail()->warnings)
+        ->toContain('State applicability requires manual review.')
+        ->and(Holiday::query()->firstOrFail()->stateCodes())->toBe([]);
 
     $this->actingAs($user)
         ->get(route('admin.batches.show', $batch->refresh()))
