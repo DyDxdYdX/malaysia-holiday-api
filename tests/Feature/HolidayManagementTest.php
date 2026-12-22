@@ -85,6 +85,7 @@ test('public holiday calendar shows all states label for nationwide holidays', f
 });
 
 test('data admins can view holiday management index with filters', function () {
+    $this->travelTo(now('UTC')->setDate(2026, 7, 20)->setTime(18, 45));
     $user = adminForHolidays();
 
     createHoliday([
@@ -118,6 +119,11 @@ test('data admins can view holiday management index with filters', function () {
     $response->assertOk()
         ->assertSee('Holiday Management')
         ->assertSee('Sarawak Day')
+        ->assertSee('22 Jul 2026')
+        ->assertSee('Wednesday')
+        ->assertSee('Last updated (MYT)')
+        ->assertSee('21 Jul 2026')
+        ->assertSee('2:45 AM')
         ->assertDontSee('Hari Kebangsaan');
 });
 
