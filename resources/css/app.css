@@ -9,7 +9,7 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-    --font-sans: Inter, 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
     --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace;
 
     --color-brand-navy: #0f172a;
@@ -18,13 +18,13 @@
     --color-brand-red-bright: #ef4444;
     --color-brand-gold: #fbbf24;
     --color-brand-gold-soft: #fef3c7;
-    --color-app-surface: #f8fafc;
+    --color-app-surface: #f4f6fa;
     --color-app-surface-low: #f1f5f9;
     --color-app-surface-card: #ffffff;
     --color-app-surface-muted: #e2e8f0;
     --color-app-outline: #e2e8f0;
     --color-app-copy: #0f172a;
-    --color-app-copy-muted: #64748b;
+    --color-app-copy-muted: #52637b;
     --color-app-code: #0f172a;
 
     --color-zinc-50: #fafafa;
@@ -39,14 +39,14 @@
     --color-zinc-900: #171717;
     --color-zinc-950: #0a0a0a;
 
-    --color-accent: var(--color-brand-red);
+    --color-accent: #1e40af;
     --color-accent-content: var(--color-brand-red);
     --color-accent-foreground: var(--color-white);
 }
 
 @layer theme {
     .dark {
-        --color-accent: var(--color-brand-red-bright);
+        --color-accent: #1d4ed8;
         --color-accent-content: var(--color-brand-red-bright);
         --color-accent-foreground: var(--color-white);
 
@@ -86,7 +86,7 @@
 input:focus[data-flux-control],
 textarea:focus[data-flux-control],
 select:focus[data-flux-control] {
-    @apply outline-hidden ring-2 ring-brand-red/20 ring-offset-2 ring-offset-white dark:ring-offset-slate-950;
+    @apply outline-hidden ring-2 ring-blue-500/40 ring-offset-2 ring-offset-white dark:ring-offset-slate-950;
 }
 
 /* \[:where(&)\]:size-4 {
@@ -99,27 +99,27 @@ select:focus[data-flux-control] {
     }
 
     .app-container {
-        @apply mx-auto w-full max-w-7xl px-6;
+        @apply mx-auto w-full max-w-7xl px-4 sm:px-6;
     }
 
     .app-card {
-        @apply rounded-xl border border-app-outline bg-app-surface-card shadow-sm transition-shadow hover:shadow-md;
+        @apply rounded-xl border border-app-outline bg-app-surface-card shadow-xs;
     }
 
     .app-section {
-        @apply rounded-2xl border border-app-outline bg-app-surface-card p-6 shadow-sm;
+        @apply min-w-0 rounded-xl border border-app-outline bg-app-surface-card p-4 shadow-xs sm:p-6;
     }
 
     .app-label {
-        @apply text-[10px] font-bold tracking-widest text-app-copy-muted uppercase;
+        @apply text-xs font-medium text-app-copy-muted;
     }
 
     .app-page-title {
-        @apply text-3xl font-extrabold tracking-tight text-brand-navy dark:text-white sm:text-4xl;
+        @apply text-2xl font-semibold tracking-tight text-app-copy;
     }
 
     .app-page-copy {
-        @apply text-base leading-relaxed text-app-copy-muted;
+        @apply max-w-2xl text-sm leading-relaxed text-app-copy-muted;
     }
 
     .app-table {
@@ -127,15 +127,15 @@ select:focus[data-flux-control] {
     }
 
     .app-table thead {
-        @apply bg-app-surface-low/50 text-[10px] font-bold tracking-widest text-app-copy-muted uppercase;
+        @apply bg-app-surface-low/70 text-xs text-app-copy-muted;
     }
 
     .app-table th {
-        @apply px-6 py-4;
+        @apply px-4 py-2.5 font-medium;
     }
 
     .app-table td {
-        @apply border-t border-app-outline px-6 py-4 align-middle transition-colors;
+        @apply border-t border-app-outline px-4 py-3 align-middle transition-colors;
     }
 
     .app-table tr:hover td {
@@ -202,11 +202,11 @@ select:focus[data-flux-control] {
     }
 
     .app-badge {
-        @apply inline-flex items-center rounded-md px-2 py-0.5 text-[10px] font-bold tracking-wider uppercase;
+        @apply inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium;
     }
 
     .app-badge-red {
-        @apply bg-brand-red/10 text-brand-red ring-1 ring-inset ring-brand-red/20;
+        @apply bg-red-500/10 text-red-700 dark:text-red-300;
     }
 
     .app-badge-navy {
@@ -214,35 +214,31 @@ select:focus[data-flux-control] {
     }
 
     .app-badge-gold {
-        @apply bg-brand-gold/10 text-brand-gold ring-1 ring-inset ring-brand-gold/20 dark:bg-brand-gold/20 dark:text-brand-gold-soft;
+        @apply bg-amber-500/10 text-amber-800 dark:text-amber-300;
     }
 
     .app-code-block {
-        @apply rounded-xl border border-white/10 bg-app-code p-6 font-mono text-sm leading-relaxed text-slate-100 shadow-2xl;
+        @apply overflow-x-auto rounded-xl bg-app-code p-4 font-mono text-sm leading-relaxed text-slate-100 sm:p-6;
     }
 
     .admin-page {
-        @apply mx-auto flex w-full flex-col gap-8 p-6 lg:p-10;
+        @apply mx-auto flex w-full min-w-0 flex-col gap-4;
     }
 
     .admin-header {
-        @apply flex flex-col justify-between gap-6 md:flex-row md:items-center;
+        @apply flex flex-wrap items-center justify-between gap-4;
     }
 
     .admin-stat-card {
-        @apply relative overflow-hidden rounded-xl border border-app-outline bg-app-surface-card p-6 shadow-sm transition-all hover:scale-[1.02] hover:shadow-md;
+        @apply relative overflow-hidden rounded-xl border border-app-outline bg-app-surface-card p-4 shadow-xs sm:p-5;
     }
 
     .admin-action-link {
-        @apply font-bold text-brand-red decoration-brand-red/30 decoration-2 underline-offset-4 hover:underline hover:decoration-brand-red;
+        @apply font-medium text-app-copy underline-offset-4 hover:underline;
     }
 
     .app-form-shell {
-        @apply relative overflow-hidden rounded-3xl border border-brand-red/15 bg-gradient-to-br from-white via-app-surface-card to-brand-gold-soft/20 p-6 shadow-sm shadow-brand-red/5 dark:from-slate-950 dark:via-slate-900 dark:to-slate-900;
-    }
-
-    .app-form-shell::before {
-        @apply pointer-events-none absolute -top-16 -right-16 h-40 w-40 rounded-full bg-brand-red/10 blur-3xl content-[''];
+        @apply rounded-xl border border-app-outline bg-app-surface-card p-4 shadow-xs sm:p-6;
     }
 
     .app-form-grid {
@@ -254,10 +250,63 @@ select:focus[data-flux-control] {
     }
 
     .app-form-note {
-        @apply rounded-xl border border-brand-red/20 bg-brand-red/5 px-4 py-3 text-sm text-brand-navy dark:text-slate-100;
+        @apply rounded-lg bg-app-surface-low px-4 py-3 text-sm text-app-copy;
     }
 
     .app-form-actions {
-        @apply mt-1 flex flex-wrap items-center justify-between gap-3 border-t border-app-outline/70 pt-5 md:col-span-2;
+        @apply mt-1 flex flex-wrap items-center justify-end gap-3 border-t border-app-outline/70 pt-5 md:col-span-2;
+    }
+}
+
+.office {
+    --color-app-copy: oklch(0.145 0 0);
+    --color-app-copy-muted: oklch(0.556 0 0);
+    --color-app-outline: oklch(0.922 0 0);
+    --color-app-surface: white;
+    --color-app-surface-low: oklch(0.97 0 0);
+    --color-app-surface-muted: var(--color-app-outline);
+    --color-accent: oklch(0.205 0 0);
+    --color-accent-content: var(--color-accent);
+    --color-brand-navy: var(--color-app-copy);
+    --color-brand-gold: var(--color-amber-700);
+    --color-app-surface-card: white;
+
+    @variant dark {
+        --color-app-copy: oklch(0.985 0 0);
+        --color-app-copy-muted: oklch(0.708 0 0);
+        --color-app-outline: oklch(0.269 0 0);
+        --color-app-surface: oklch(0.145 0 0);
+        --color-app-surface-low: oklch(0.269 0 0);
+        --color-app-surface-card: var(--color-app-surface);
+        --color-accent: var(--color-app-copy);
+        --color-accent-foreground: oklch(0.205 0 0);
+        --color-brand-navy: var(--color-app-surface);
+        --color-brand-gold: var(--color-amber-400);
+    }
+
+    :is(.app-card, .app-form-shell, .app-section, .admin-stat-card) {
+        @apply shadow-none;
+    }
+
+    .app-card:has(> table) {
+        @apply overflow-x-auto;
+    }
+
+    .app-table thead {
+        @apply bg-app-surface-low/50 text-sm text-app-copy;
+    }
+
+    [data-flux-button]:not([class*='h-8']) {
+        @apply h-9;
+    }
+
+    @media (min-width: 64rem) and (max-height: 800px) {
+        [data-flux-sidebar]:not([data-flux-sidebar-collapsed-desktop]) {
+            width: 14.5rem;
+        }
+
+        [data-flux-sidebar] nav a {
+            height: 2rem;
+        }
     }
 }

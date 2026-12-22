@@ -2,9 +2,8 @@
     <div class="admin-page">
         <div class="admin-header">
             <div>
-                <p class="app-label text-brand-red">{{ __('KPM Academic Calendar') }}</p>
-                <h1 class="app-page-title mt-2">{{ __('School Holidays') }}</h1>
-                <p class="app-page-copy mt-2">{{ __('Manage term breaks and extra festival days. Only published records appear in the API and public calendar.') }}</p>
+                <h1 class="app-page-title">{{ __('School Holidays') }}</h1>
+                <p class="app-page-copy mt-1">{{ __('Manage term breaks and extra festival days. Only published records appear in the API and public calendar.') }}</p>
             </div>
             <div class="flex flex-wrap gap-2">
                 @if ($draftCount > 0)

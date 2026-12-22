@@ -10,10 +10,10 @@
     </head>
     <body class="app-shell antialiased">
         {{-- Header --}}
-        <header class="sticky top-0 z-40 border-b border-app-outline bg-app-surface/90 backdrop-blur-lg">
+        <header class="sticky top-0 z-40 border-b border-app-outline bg-app-surface-card">
             <div class="app-container flex h-16 items-center justify-between gap-4">
-                <a href="{{ route('home') }}" class="flex items-center gap-3 font-extrabold tracking-tight text-brand-navy dark:text-white">
-                    <span class="flex size-9 items-center justify-center rounded-xl bg-white shadow-lg">
+                <a href="{{ route('home') }}" class="flex items-center gap-3 font-semibold tracking-tight text-brand-navy dark:text-white">
+                    <span class="flex size-9 items-center justify-center rounded-xl bg-white shadow-xs">
                         <img src="{{ asset('logo.png') }}" class="size-6" alt="{{ config('app.name') }}" />
                     </span>
                     <span class="text-xl">{{ config('app.name', 'Holiday API') }}</span>
@@ -31,7 +31,7 @@
             <section class="border-b border-app-outline bg-app-surface py-10 sm:py-14">
                 <div class="app-container">
                     <p class="app-label text-brand-red">{{ __('API Playground') }}</p>
-                    <h1 class="mt-3 text-4xl font-extrabold tracking-tight text-brand-navy dark:text-white sm:text-5xl">
+                    <h1 class="mt-3 text-3xl font-semibold tracking-tight text-app-copy">
                         {{ __('Try the API live.') }}
                     </h1>
                     <p class="mt-4 max-w-2xl text-lg leading-relaxed text-app-copy-muted">

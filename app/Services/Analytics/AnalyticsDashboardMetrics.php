@@ -8,6 +8,38 @@ use Illuminate\Support\Facades\DB;
 
 class AnalyticsDashboardMetrics
 {
+    /** @return array{requests: ?int, average: ?float, latency: ?float, errorRate: ?float, samples: int, endpoints: array<string,int>, codes: array<int,int>, first: ?string, last: ?string, peakDay: ?string, peakCount: ?int, days: int} */
+    public function performance(?CarbonInterface $start, CarbonInterface $end): array
+    {
+        $daily = DB::table('analytics_daily_requests')
+            ->when($start, fn ($query) => $query->where('stat_date', '>=', $start->toDateString()))
+            ->where('stat_date', '<=', $end->toDateString())
+            ->orderBy('stat_date')->get();
+        $counts = $daily->mapWithKeys(fn ($day) => [$day->stat_date => $day->live_api_requests + $day->historical_api_requests])->filter();
+        $rows = DB::table('analytics_api_responses')
+            ->when($start, fn ($query) => $query->where('stat_date', '>=', $start->toDateString()))
+            ->where('stat_date', '<=', $end->toDateString())
+            ->selectRaw('endpoint, status_code, sum(responses) as hits, sum(duration_us) as duration, min(stat_date) as first_date, max(stat_date) as last_date')
+            ->groupBy('endpoint', 'status_code')->get();
+        $samples = (int) $rows->sum('hits');
+        $errors = $rows->where('status_code', '>=', 400)->sum('hits');
+
+        return [
+            'requests' => $counts->isEmpty() ? null : $counts->sum(),
+            'average' => $counts->avg(),
+            'days' => $counts->count(),
+            'peakDay' => $counts->isEmpty() ? null : $counts->search($counts->max()),
+            'peakCount' => $counts->max(),
+            'samples' => $samples,
+            'latency' => $samples ? $rows->sum('duration') / $samples / 1000 : null,
+            'errorRate' => $samples ? $errors * 100 / $samples : null,
+            'first' => $rows->min('first_date'),
+            'last' => $rows->max('last_date'),
+            'endpoints' => $rows->groupBy('endpoint')->map(fn ($group) => (int) $group->sum('hits'))->sortDesc()->all(),
+            'codes' => $rows->groupBy('status_code')->map(fn ($group) => (int) $group->sum('hits'))->sortKeys()->all(),
+        ];
+    }
+
     /**
      * @return array{totalRequests: ?int, apiRequests: ?int, lifetimeApiRequests: ?int, chartData: array<string, ?int>}
      */

@@ -2,9 +2,8 @@
     <div class="admin-page">
         <div class="admin-header">
             <div>
-                <p class="app-label text-brand-red">{{ __('Manual Override') }}</p>
-                <h1 class="app-page-title mt-2">{{ __('Edit Override') }}</h1>
-                <p class="app-page-copy mt-2">{{ __('Update correction details for this override entry.') }}</p>
+                <h1 class="app-page-title">{{ __('Edit Override') }}</h1>
+                <p class="app-page-copy mt-1">{{ __('Update correction details for this override entry.') }}</p>
             </div>
         </div>
 

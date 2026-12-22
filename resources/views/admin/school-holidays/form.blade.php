@@ -7,9 +7,8 @@
     <div class="admin-page">
         <div class="admin-header">
             <div>
-                <p class="app-label text-brand-red">{{ __('KPM Academic Calendar') }}</p>
-                <h1 class="app-page-title mt-2">{{ $title }}</h1>
-                <p class="app-page-copy mt-2">{{ __('Use the dates from the official KPM calendar. Add one record per group and date range.') }}</p>
+                <h1 class="app-page-title">{{ $title }}</h1>
+                <p class="app-page-copy mt-1">{{ __('Use the dates from the official KPM calendar. Add one record per group and date range.') }}</p>
             </div>
         </div>
 

@@ -2,9 +2,8 @@
     <div class="admin-page">
         <div class="admin-header">
             <div>
-                <p class="app-label text-brand-red">{{ __('CSV Import') }}</p>
-                <h1 class="app-page-title mt-2">{{ __('Import CSV') }}</h1>
-                <p class="app-page-copy mt-2">{{ $source->source_name }} · {{ $source->year }}</p>
+                <h1 class="app-page-title">{{ __('Import CSV') }}</h1>
+                <p class="app-page-copy mt-1">{{ $source->source_name }} · {{ $source->year }}</p>
             </div>
             <flux:button :href="route('admin.sources.import.template', $source)" icon="arrow-down-tray">{{ __('Download Template') }}</flux:button>
         </div>
@@ -15,7 +14,7 @@
 
                 <div>
                     <h2 class="text-lg font-semibold text-brand-navy dark:text-white">{{ __('CSV import') }}</h2>
-                    <p class="app-page-copy mt-2">{{ __('Upload a completed template. Dates must use YYYY-MM-DD.') }}</p>
+                    <p class="app-page-copy mt-1">{{ __('Upload a completed template. Dates must use YYYY-MM-DD.') }}</p>
                 </div>
 
                 <flux:input name="file" type="file" :label="__('CSV file')" required />
@@ -30,7 +29,7 @@
 
                 <div>
                     <h2 class="text-lg font-semibold text-brand-navy dark:text-white">{{ __('PDF extraction') }}</h2>
-                    <p class="app-page-copy mt-2">{{ __('Queue OCR extraction from the stored source PDF, then review the draft rows before publishing.') }}</p>
+                    <p class="app-page-copy mt-1">{{ __('Queue OCR extraction from the stored source PDF, then review the draft rows before publishing.') }}</p>
                 </div>
 
                 <div class="rounded-lg border border-app-line p-4 text-sm text-app-copy dark:border-white/10">

@@ -2,9 +2,8 @@
     <div class="admin-page">
         <div class="admin-header">
             <div>
-                <p class="app-label text-brand-red">{{ __('Source Detail') }}</p>
-                <h1 class="app-page-title mt-2">{{ $source->source_name }}</h1>
-                <p class="app-page-copy mt-2">{{ $source->year }} · {{ $source->source_type }} · {{ $source->status }}</p>
+                <h1 class="app-page-title">{{ $source->source_name }}</h1>
+                <p class="app-page-copy mt-1">{{ $source->year }} · {{ $source->source_type }} · {{ $source->status }}</p>
             </div>
             <flux:button :href="route('admin.sources.import.create', $source)" variant="primary" icon="archive-box-arrow-down" wire:navigate>{{ __('Import') }}</flux:button>
         </div>

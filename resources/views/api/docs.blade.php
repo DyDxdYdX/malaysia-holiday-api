@@ -31,7 +31,7 @@
         ])
     </head>
     <body class="app-shell antialiased">
-        <header class="sticky top-0 z-40 border-b border-app-outline bg-app-surface/90 backdrop-blur">
+        <header class="sticky top-0 z-40 border-b border-app-outline bg-app-surface-card">
             <div class="app-container flex h-16 items-center justify-between gap-4">
                 <a href="{{ route('home') }}" class="font-bold text-brand-navy dark:text-white">{{ config('app.name', 'Malaysia Holiday API') }}</a>
                 <nav class="flex items-center gap-5 text-sm font-semibold text-app-copy-muted">
@@ -48,7 +48,7 @@
                 <div class="app-container grid gap-8 lg:grid-cols-[1fr_360px] lg:items-end">
                     <div>
                         <p class="app-label text-brand-red">REST API v1</p>
-                        <h1 class="mt-3 text-4xl font-extrabold tracking-tight text-brand-navy dark:text-white sm:text-5xl">API Documentation (v1)</h1>
+                        <h1 class="mt-3 text-3xl font-semibold tracking-tight text-app-copy">API Documentation (v1)</h1>
                         <p class="mt-4 max-w-3xl text-lg leading-relaxed text-app-copy-muted">
                             Public Malaysia public and school holiday data by year, state, and date. All endpoints return JSON and only expose published records.
                         </p>
@@ -103,7 +103,7 @@
                 <div class="app-container space-y-8">
                     <div>
                         <p class="app-label text-brand-red">Endpoints</p>
-                        <h2 class="mt-2 text-3xl font-extrabold text-brand-navy dark:text-white">Reference</h2>
+                        <h2 class="mt-2 text-3xl font-semibold text-brand-navy dark:text-white">Reference</h2>
                     </div>
 
                     <article id="states" class="app-card overflow-hidden">
@@ -396,7 +396,7 @@
                 <div class="app-container grid gap-8 lg:grid-cols-[320px_1fr]">
                     <div>
                         <p class="app-label text-brand-red">State Codes</p>
-                        <h2 class="mt-2 text-3xl font-extrabold text-brand-navy dark:text-white">Supported regions</h2>
+                        <h2 class="mt-2 text-3xl font-semibold text-brand-navy dark:text-white">Supported regions</h2>
                         <p class="mt-3 text-app-copy-muted">Use these codes in the <code>state</code> query parameter.</p>
                     </div>
                     <div class="app-card overflow-hidden">
@@ -420,7 +420,7 @@
                 <div class="app-container grid gap-8 lg:grid-cols-[320px_1fr]">
                     <div>
                         <p class="app-label text-brand-red">Errors</p>
-                        <h2 class="mt-2 text-3xl font-extrabold text-brand-navy dark:text-white">Response format</h2>
+                        <h2 class="mt-2 text-3xl font-semibold text-brand-navy dark:text-white">Response format</h2>
                         <p class="mt-3 text-app-copy-muted">Validation and routing errors use the same JSON envelope.</p>
                     </div>
                     <div class="space-y-6">

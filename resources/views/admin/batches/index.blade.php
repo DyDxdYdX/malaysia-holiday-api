@@ -2,13 +2,12 @@
     <div class="admin-page">
         <div class="admin-header">
             <div>
-                <p class="app-label text-brand-red">{{ __('Review Workflow') }}</p>
-                <h1 class="app-page-title mt-2">{{ __('Import Batches') }}</h1>
-                <p class="app-page-copy mt-2">{{ __('Review imported draft holidays before publishing them to the public API.') }}</p>
+                <h1 class="app-page-title">{{ __('Import Batches') }}</h1>
+                <p class="app-page-copy mt-1">{{ __('Review imported draft holidays before publishing them to the public API.') }}</p>
             </div>
         </div>
 
-        <div class="app-card overflow-hidden">
+        <div class="app-card overflow-x-auto">
             <table class="app-table">
                 <thead>
                     <tr>
@@ -23,7 +22,7 @@
                         <tr>
                             <td><a class="admin-action-link" href="{{ route('admin.batches.show', $batch) }}">#{{ $batch->id }}</a></td>
                             <td>{{ $batch->source?->source_name }}</td>
-                            <td><span class="app-badge {{ $batch->status === 'published' ? 'app-badge-gold' : 'app-badge-red' }}">{{ $batch->status }}</span></td>
+                            <td><span class="app-badge {{ match ($batch->status) { 'published' => 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300', 'failed', 'rejected' => 'app-badge-red', default => 'app-badge-gold' } }}">{{ $batch->status }}</span></td>
                             <td>{{ $batch->valid_rows }}/{{ $batch->total_rows }}</td>
                         </tr>
                     @empty

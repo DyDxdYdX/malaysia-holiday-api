@@ -2,14 +2,13 @@
     <div class="admin-page">
         <div class="admin-header">
             <div>
-                <p class="app-label text-brand-red">{{ __('Published Corrections') }}</p>
-                <h1 class="app-page-title mt-2">{{ __('Holiday Overrides') }}</h1>
-                <p class="app-page-copy mt-2">{{ __('Apply traceable add, remove, replace, rename, and subject-to-change corrections.') }}</p>
+                <h1 class="app-page-title">{{ __('Holiday Overrides') }}</h1>
+                <p class="app-page-copy mt-1">{{ __('Apply traceable add, remove, replace, rename, and subject-to-change corrections.') }}</p>
             </div>
             <flux:button :href="route('admin.overrides.create')" variant="primary" icon="pencil-square" wire:navigate>{{ __('Create Override') }}</flux:button>
         </div>
 
-        <div class="app-card overflow-hidden">
+        <div class="app-card overflow-x-auto">
             <table class="app-table">
                 <thead>
                     <tr>

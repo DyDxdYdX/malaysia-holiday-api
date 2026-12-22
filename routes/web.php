@@ -10,10 +10,12 @@ use App\Http\Controllers\Admin\SchoolHolidayController;
 use App\Http\Controllers\HolidayCalendarController;
 use App\Http\Controllers\SitemapController;
 use App\Livewire\Admin\AnalyticsDashboard;
+use App\Models\AuditLog;
 use App\Models\Holiday;
 use App\Models\HolidayImportBatch;
 use App\Models\HolidayOverride;
 use App\Models\HolidaySource;
+use App\Services\Analytics\AnalyticsDashboardMetrics;
 use Illuminate\Support\Facades\Route;
 
 Route::view('/', 'welcome')->name('home');
@@ -24,18 +26,24 @@ Route::get('/holidays/calendar', HolidayCalendarController::class)
 Route::get('/sitemap.xml', [SitemapController::class, 'sitemap'])->name('sitemap');
 Route::get('/robots.txt', [SitemapController::class, 'robots'])->name('robots');
 
-Route::middleware(['auth', 'verified'])->group(function () {
-    Route::get('dashboard', function () {
-        return view('dashboard', [
-            'holidayCount' => Holiday::query()->count(),
-            'publishedHolidayCount' => Holiday::query()->where('status', 'published')->count(),
-            'pendingBatchCount' => HolidayImportBatch::query()->whereIn('status', ['draft', 'parsed', 'review_required', 'approved'])->count(),
-            'sourceCount' => HolidaySource::query()->count(),
-            'overrideCount' => HolidayOverride::query()->count(),
-            'recentBatches' => HolidayImportBatch::query()->with('source')->latest()->limit(5)->get(),
-        ]);
-    })->name('dashboard');
-});
+Route::get('dashboard', function (AnalyticsDashboardMetrics $metrics) {
+    $period = request()->query('period') === '30' ? 30 : 7;
+    $end = now('UTC')->endOfDay();
+    $statuses = Holiday::query()->selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status');
+
+    return view('dashboard', [
+        'period' => $period,
+        'traffic' => $metrics->snapshot($end->copy()->subDays($period - 1)->startOfDay(), $end, 'day'),
+        'statuses' => $statuses,
+        'holidayCount' => $statuses->sum(),
+        'recentActivity' => AuditLog::query()->with('actor:id,name')->latest()->latest('id')->limit(5)
+            ->get(['actor_id', 'action', 'entity_type', 'entity_id', 'created_at']),
+        'pendingBatchCount' => HolidayImportBatch::query()->whereIn('status', ['draft', 'parsed', 'review_required', 'approved'])->count(),
+        'sourceCount' => HolidaySource::query()->count(),
+        'overrideCount' => HolidayOverride::query()->count(),
+        'recentBatches' => HolidayImportBatch::query()->with('source')->latest()->limit(6)->get(),
+    ]);
+})->middleware(['auth', 'verified', 'role:admin'])->name('dashboard');
 
 Route::middleware(['auth', 'verified', 'role:admin'])
     ->prefix('admin')
