@@ -28,6 +28,8 @@
                 @foreach ([
                     ['holidays',       'GET /holidays',       'Retrieve holidays by year and optional filters.'],
                     ['holidays/check', 'GET /holidays/check', 'Check if a specific date is a public holiday.'],
+                    ['school-holidays', 'GET /school-holidays', 'Retrieve school breaks by academic year and state.'],
+                    ['school-holidays/check', 'GET /school-holidays/check', 'Check if a specific date is a school holiday.'],
                     ['states',         'GET /states',         'List all Malaysia state and territory codes.'],
                 ] as [$value, $label, $description])
                     <label
@@ -58,7 +60,7 @@
                 </div>
                 <div class="space-y-4 p-5">
                     {{-- /holidays params --}}
-                    @if ($endpoint === 'holidays')
+                    @if (in_array($endpoint, ['holidays', 'school-holidays'], true))
                         <div>
                             <label for="pg-year" class="mb-1.5 block text-xs font-bold text-brand-navy dark:text-white">
                                 year <span class="ml-1 text-brand-red">*</span>
@@ -88,19 +90,21 @@
                             </select>
                         </div>
 
-                        <label for="pg-include-source" class="flex cursor-pointer items-center gap-3 pt-1">
-                            <input
-                                id="pg-include-source"
-                                type="checkbox"
-                                wire:model.live="includeSource"
-                                class="size-4 rounded accent-brand-red"
-                            />
-                            <span class="text-xs font-bold text-brand-navy dark:text-white">include_source</span>
-                        </label>
+                        @if ($endpoint === 'holidays')
+                            <label for="pg-include-source" class="flex cursor-pointer items-center gap-3 pt-1">
+                                <input
+                                    id="pg-include-source"
+                                    type="checkbox"
+                                    wire:model.live="includeSource"
+                                    class="size-4 rounded accent-brand-red"
+                                />
+                                <span class="text-xs font-bold text-brand-navy dark:text-white">include_source</span>
+                            </label>
+                        @endif
                     @endif
 
                     {{-- /holidays/check params --}}
-                    @if ($endpoint === 'holidays/check')
+                    @if (in_array($endpoint, ['holidays/check', 'school-holidays/check'], true))
                         <div>
                             <label for="pg-date" class="mb-1.5 block text-xs font-bold text-brand-navy dark:text-white">
                                 date <span class="ml-1 text-brand-red">*</span>

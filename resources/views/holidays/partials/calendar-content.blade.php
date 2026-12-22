@@ -212,6 +212,19 @@
                                         @endif
                                     </div>
                                 @endforeach
+
+                                @foreach ($schoolHolidays->filter(fn ($schoolHoliday) => $schoolHoliday->includesDate($day['date'])) as $schoolHoliday)
+                                    <div class="rounded-lg border border-emerald-600/20 bg-emerald-500/10 px-2 py-1 text-[10px] leading-tight text-emerald-800 dark:text-emerald-300">
+                                        <p class="font-bold tracking-tight">{{ $schoolHoliday->name }}</p>
+                                        <p class="mt-0.5 text-[9px] opacity-80">{{ __('School') }} · {{ __('Group :group', ['group' => $schoolHoliday->school_group]) }}</p>
+                                        @if ($isAdminView)
+                                            <div class="mt-1 flex items-center justify-between text-[8px] font-bold uppercase tracking-wider">
+                                                <span>{{ $schoolHoliday->status }}</span>
+                                                <a href="{{ route('admin.school-holidays.edit', $schoolHoliday) }}" class="hover:underline" wire:navigate>{{ __('Edit') }}</a>
+                                            </div>
+                                        @endif
+                                    </div>
+                                @endforeach
                             </div>
                         </div>
                     @endforeach

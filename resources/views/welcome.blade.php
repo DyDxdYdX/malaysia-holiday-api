@@ -153,6 +153,7 @@ print(holidays)</code></pre>
                             ['State granularity', 'map', 'Full support for federal, state, and regional holidays with precise geographical scoping.'],
                             ['Manual overrides', 'pencil-square', 'Apply emergency corrections and gazetted changes without affecting historical imports.'],
                             ['Date check API', 'calendar-days', 'Highly optimized endpoints to verify holiday status for any date and state combination.'],
+                            ['School holidays', 'academic-cap', 'KPM term breaks and extra festival days by state, served separately from public holidays.'],
                         ] as [$title, $icon, $copy])
                             <article class="group app-card p-8">
                                 <div class="mb-6 flex size-12 items-center justify-center rounded-xl bg-brand-navy text-white transition-transform group-hover:scale-110 dark:bg-brand-red">

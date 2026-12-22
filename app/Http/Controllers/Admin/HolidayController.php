@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Holiday;
+use App\Models\SchoolHoliday;
 use App\Support\AuditLogger;
 use App\Support\HolidayCalendarBuilder;
 use App\Support\MalaysiaStates;
@@ -38,6 +39,13 @@ class HolidayController extends Controller
             ->with('states')
             ->get();
 
+        $schoolHolidays = SchoolHoliday::query()
+            ->overlapping("{$resolvedYear}-01-01", "{$resolvedYear}-12-31")
+            ->when($stateCode !== '', fn ($query) => $query->forState($stateCode))
+            ->orderBy('start_date')
+            ->orderBy('school_group')
+            ->get();
+
         return view('holidays.calendar', [
             'title' => __('Holiday Calendar'),
             'subtitle' => __('Review holiday records in a year-based calendar view.'),
@@ -49,7 +57,8 @@ class HolidayController extends Controller
             ],
             'month' => $calendarBuilder->buildMonth($resolvedYear, $resolvedMonth, $holidays),
             'isAdminView' => true,
-            'hasAnyHoliday' => $holidays->isNotEmpty(),
+            'schoolHolidays' => $schoolHolidays,
+            'hasAnyHoliday' => $holidays->isNotEmpty() || $schoolHolidays->isNotEmpty(),
             'formAction' => route('admin.holidays.calendar'),
         ]);
     }

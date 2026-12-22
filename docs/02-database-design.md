@@ -247,6 +247,30 @@ Admin-created corrections, additions, or removals on top of published holidays.
 
 ---
 
+### `school_holidays`
+
+School breaks and extra festival days from the KPM academic calendar. Kept apart from `holidays` because they are date ranges and are not public holidays.
+
+| Column | Type | Nullable | Notes |
+|---|---|---|---|
+| `id` | BIGINT UNSIGNED PK | No | Auto-increment |
+| `year` | SMALLINT UNSIGNED | No | KPM academic year |
+| `name` | VARCHAR(255) | No | |
+| `type` | VARCHAR(30) | No | `term_break`, `festival` |
+| `school_group` | VARCHAR(1) | No | KPM group `A` or `B` |
+| `start_date` | DATE | No | |
+| `end_date` | DATE | No | Inclusive |
+| `state_codes` | JSON | No | State codes the record applies to |
+| `status` | VARCHAR(30) | No | `draft`, `published` |
+| `source_url` | TEXT | Yes | |
+| `source_note` | TEXT | Yes | |
+| `created_at` | TIMESTAMP | Yes | |
+| `updated_at` | TIMESTAMP | Yes | |
+
+Unique on (`year`, `school_group`, `start_date`, `name`).
+
+---
+
 ### `audit_logs`
 
 Immutable append-only event log for all admin actions.
