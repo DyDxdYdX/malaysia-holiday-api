@@ -57,6 +57,7 @@ Official source reference: [www.kabinet.gov.my/hari-kelepasan-am](https://www.ka
 - 📥 **CSV & PDF import** — bulk-load holidays from official government documents
 - ✅ **Admin review workflow** — all imported data stays as draft until approved and published
 - 🗓️ **State-level holidays** — supports all 13 states + 3 federal territories
+- 🎒 **School holidays** — KPM term breaks and extra festival days by state, separate from public holidays. Load the 2026 and 2027 calendars as drafts with `php artisan db:seed --class=SchoolHolidaySeeder`, then publish them in the admin. Later years can be imported from the KPM website or an uploaded PDF (needs `GEMINI_API_KEY` and a running queue worker)
 - 🔁 **Manual overrides** — add, remove, rename, or replace published holidays with a full audit trail
 - 🔍 **Date check endpoint** — query whether a specific date is a holiday in a given state
 - 📋 **Source traceability** — every holiday is linked to its import source or override record
@@ -135,6 +136,18 @@ GET https://malaysia-holiday.dydxsoft.my/api/v1/holidays?year=2026&state=SBH
 
 ```http
 GET https://malaysia-holiday.dydxsoft.my/api/v1/holidays/check?date=2026-05-30&state=SBH
+```
+
+### Get school holidays by year and state
+
+```http
+GET https://malaysia-holiday.dydxsoft.my/api/v1/school-holidays?year=2027&state=SGR
+```
+
+### Check if a date is a school holiday
+
+```http
+GET https://malaysia-holiday.dydxsoft.my/api/v1/school-holidays/check?date=2027-03-08&state=SGR
 ```
 
 ### Get supported states

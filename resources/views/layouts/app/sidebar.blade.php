@@ -33,6 +33,9 @@
                     <flux:sidebar.item icon="calendar" :href="route('admin.holidays.calendar')" :current="request()->routeIs('admin.holidays.calendar')" wire:navigate class="font-semibold tracking-wide transition-all hover:bg-white/5">
                         {{ __('Holiday Calendar') }}
                     </flux:sidebar.item>
+                    <flux:sidebar.item icon="academic-cap" :href="route('admin.school-holidays.index')" :current="request()->routeIs('admin.school-holidays.*')" wire:navigate class="font-semibold tracking-wide transition-all hover:bg-white/5">
+                        {{ __('School Holidays') }}
+                    </flux:sidebar.item>
                     <flux:sidebar.item icon="pencil-square" :href="route('admin.overrides.index')" :current="request()->routeIs('admin.overrides.*')" wire:navigate class="font-semibold tracking-wide transition-all hover:bg-white/5">
                         {{ __('Overrides') }}
                     </flux:sidebar.item>

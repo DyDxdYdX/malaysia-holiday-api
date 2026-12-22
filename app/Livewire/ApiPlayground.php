@@ -56,7 +56,11 @@ class ApiPlayground extends Component
                 'state' => $this->state ?: null,
                 'include_source' => $this->includeSource ? '1' : null,
             ]),
-            'holidays/check' => array_filter([
+            'school-holidays' => array_filter([
+                'year' => $this->year,
+                'state' => $this->state ?: null,
+            ]),
+            'holidays/check', 'school-holidays/check' => array_filter([
                 'date' => $this->date ?: null,
                 'state' => $this->state ?: null,
             ]),

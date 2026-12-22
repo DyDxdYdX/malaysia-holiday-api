@@ -6,6 +6,7 @@ use App\Http\Controllers\Admin\HolidayImportBatchController;
 use App\Http\Controllers\Admin\HolidayImportController;
 use App\Http\Controllers\Admin\HolidayOverrideController;
 use App\Http\Controllers\Admin\HolidaySourceController;
+use App\Http\Controllers\Admin\SchoolHolidayController;
 use App\Http\Controllers\HolidayCalendarController;
 use App\Http\Controllers\SitemapController;
 use App\Livewire\Admin\AnalyticsDashboard;
@@ -77,6 +78,11 @@ Route::middleware(['auth', 'verified', 'role:admin'])
             ->name('holidays.update');
         Route::post('holidays/{holiday}/reject', [HolidayController::class, 'reject'])
             ->name('holidays.reject');
+
+        Route::post('school-holidays/publish', [SchoolHolidayController::class, 'publish'])
+            ->name('school-holidays.publish');
+        Route::resource('school-holidays', SchoolHolidayController::class)
+            ->except('show');
 
         Route::get('overrides', [HolidayOverrideController::class, 'index'])
             ->name('overrides.index');

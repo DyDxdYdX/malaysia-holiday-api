@@ -38,6 +38,21 @@ class MalaysiaStates
     }
 
     /**
+     * KPM academic calendar groups. Schools in each group share term dates.
+     *
+     * @return array{A: list<string>, B: list<string>}
+     */
+    public static function schoolGroups(): array
+    {
+        $groupA = ['KDH', 'KTN', 'TRG'];
+
+        return [
+            'A' => $groupA,
+            'B' => array_values(array_diff(self::codes(), $groupA)),
+        ];
+    }
+
+    /**
      * JPM public-holiday PDF state-grid column order, left to right.
      *
      * @return array<string, string>
