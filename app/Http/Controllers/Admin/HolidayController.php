@@ -8,11 +8,15 @@ use App\Models\SchoolHoliday;
 use App\Support\AuditLogger;
 use App\Support\HolidayCalendarBuilder;
 use App\Support\MalaysiaStates;
+use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class HolidayController extends Controller
@@ -63,46 +67,6 @@ class HolidayController extends Controller
         ]);
     }
 
-    public function index(Request $request): View
-    {
-        $search = trim($request->string('q')->toString());
-        $year = $request->integer('year');
-        $stateCode = strtoupper(trim($request->string('state_code')->toString()));
-        $scope = trim($request->string('scope')->toString());
-
-        return view('admin.holidays.index', [
-            'holidays' => Holiday::query()
-                ->when($search !== '', function ($query) use ($search) {
-                    $query->where(function ($nested) use ($search) {
-                        $nested->where('name', 'like', "%{$search}%")
-                            ->orWhere('source_note', 'like', "%{$search}%")
-                            ->orWhere('date', 'like', "%{$search}%")
-                            ->orWhereHas('states', function ($stateQuery) use ($search): void {
-                                $stateQuery->where('state_code', 'like', "%{$search}%");
-                            });
-                    });
-                })
-                ->when($year > 0, fn ($query) => $query->where('year', $year))
-                ->when($stateCode !== '', function ($query) use ($stateCode): void {
-                    $query->whereHas('states', function ($stateQuery) use ($stateCode): void {
-                        $stateQuery->where('state_code', $stateCode);
-                    });
-                })
-                ->when($scope !== '', fn ($query) => $query->where('scope', $scope))
-                ->latest('date')
-                ->with('states')
-                ->paginate(20)
-                ->withQueryString(),
-            'filters' => [
-                'q' => $search,
-                'year' => $year > 0 ? (string) $year : '',
-                'state_code' => $stateCode,
-                'scope' => $scope,
-            ],
-            'stateOptions' => MalaysiaStates::options(),
-        ]);
-    }
-
     public function create(): View
     {
         return view('admin.holidays.create', [
@@ -118,7 +82,7 @@ class HolidayController extends Controller
         ]);
     }
 
-    public function store(Request $request, AuditLogger $auditLogger): RedirectResponse
+    public function store(Request $request, AuditLogger $auditLogger): RedirectResponse|JsonResponse
     {
         $request->merge([
             'state_codes' => collect($request->input('state_codes', []))
@@ -147,25 +111,35 @@ class HolidayController extends Controller
             ->values()
             ->all();
 
-        $holiday = Holiday::query()->create([
-            'year' => $validated['year'],
-            'name' => $validated['name'],
-            'date' => $date->toDateString(),
-            'day_name' => $date->format('l'),
-            'scope' => $validated['scope'],
-            'type' => $validated['type'],
-            'is_subject_to_change' => $request->boolean('is_subject_to_change'),
-            'source_note' => $validated['source_note'] ?? null,
-            'status' => 'published',
-        ]);
-        $holiday->syncStateCodes($stateCodes);
-        $auditLogger->logFromRequest(
-            request: $request,
-            action: 'holiday_created',
-            entityType: 'holiday',
-            entityId: $holiday->id,
-            newValues: $auditLogger->modelSnapshot($holiday),
-        );
+        try {
+            DB::transaction(function () use ($validated, $date, $stateCodes, $request, $auditLogger): void {
+                $holiday = Holiday::query()->create([
+                    'year' => $validated['year'],
+                    'name' => $validated['name'],
+                    'date' => $date->toDateString(),
+                    'day_name' => $date->format('l'),
+                    'scope' => $validated['scope'],
+                    'type' => $validated['type'],
+                    'is_subject_to_change' => $request->boolean('is_subject_to_change'),
+                    'source_note' => $validated['source_note'] ?? null,
+                    'status' => 'published',
+                ]);
+                $holiday->syncStateCodes($stateCodes);
+                $auditLogger->logFromRequest(
+                    request: $request,
+                    action: 'holiday_created',
+                    entityType: 'holiday',
+                    entityId: $holiday->id,
+                    newValues: $auditLogger->modelSnapshot($holiday),
+                );
+            });
+        } catch (UniqueConstraintViolationException) {
+            throw ValidationException::withMessages(['name' => __('This holiday already exists on that date.')]);
+        }
+
+        if ($request->expectsJson()) {
+            return response()->json(['message' => __('Manual holiday added.')], 201);
+        }
 
         return redirect()
             ->route('admin.holidays.index')

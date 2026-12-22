@@ -30,5 +30,9 @@ test('data admins can view the audit logs page', function () {
         ->assertSee('holiday')
         ->assertSee($user->name)
         ->assertSee('Old Name')
+        ->assertSeeTextInOrder(['Before', 'After', 'Raw JSON', 'Copy JSON'])
+        ->assertDontSee('x-model="view"', false)
+        ->assertSee('"old_values": {')
+        ->assertSee('"new_values": {')
         ->assertSee('New Name');
 });

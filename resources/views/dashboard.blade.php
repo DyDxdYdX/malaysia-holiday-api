@@ -9,7 +9,7 @@
             <h1 class="app-page-title">{{ __('Overview') }}</h1>
             <div class="flex flex-wrap gap-2">
                 <flux:button :href="route('admin.batches.index')" variant="ghost" wire:navigate>{{ __('Review batches') }}</flux:button>
-                <flux:button :href="route('admin.holidays.create')" icon="plus" wire:navigate>{{ __('Add holiday') }}</flux:button>
+                <flux:button :href="route('admin.holidays.create')" icon="plus" x-data x-on:click.prevent="$dispatch('manual-holiday')" aria-haspopup="dialog">{{ __('Add holiday') }}</flux:button>
                 <flux:button :href="route('admin.sources.create')" variant="primary" icon="arrow-up-tray" wire:navigate>{{ __('Upload source') }}</flux:button>
             </div>
         </div>
@@ -146,4 +146,5 @@
             </section>
         </div>
     </div>
+    <x-holiday-dialog />
 </x-layouts::app>

@@ -17,12 +17,7 @@ class HolidayImportBatchController extends Controller
 {
     public function index(): View
     {
-        return view('admin.batches.index', [
-            'batches' => HolidayImportBatch::query()
-                ->with(['source', 'importer'])
-                ->latest()
-                ->paginate(20),
-        ]);
+        return view('admin.batches.index');
     }
 
     public function show(HolidayImportBatch $batch): Response

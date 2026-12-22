@@ -76,7 +76,7 @@ Route::middleware(['auth', 'verified', 'role:admin'])
             ->name('holidays.edit');
         Route::get('holidays/calendar', [HolidayController::class, 'calendar'])
             ->name('holidays.calendar');
-        Route::get('holidays', [HolidayController::class, 'index'])
+        Route::view('holidays', 'admin.holidays.index')
             ->name('holidays.index');
         Route::get('holidays/create', [HolidayController::class, 'create'])
             ->name('holidays.create');

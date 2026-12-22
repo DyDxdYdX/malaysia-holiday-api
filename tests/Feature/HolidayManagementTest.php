@@ -1,5 +1,6 @@
 <?php
 
+use App\Livewire\Admin\HolidayIndex;
 use App\Models\AuditLog;
 use App\Models\Holiday;
 use App\Models\HolidayImportBatch;
@@ -7,6 +8,7 @@ use App\Models\HolidaySource;
 use App\Models\User;
 use App\Support\MalaysiaStates;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Livewire\Livewire;
 
 uses(RefreshDatabase::class);
 
@@ -118,6 +120,9 @@ test('data admins can view holiday management index with filters', function () {
 
     $response->assertOk()
         ->assertSee('Holiday Management')
+        ->assertSee('placeholder="Enter year"', false)
+        ->assertSee('data-flux-badge', false)
+        ->assertSee('Published')
         ->assertSee('Sarawak Day')
         ->assertSee('22 Jul 2026')
         ->assertSee('Wednesday')
@@ -125,6 +130,22 @@ test('data admins can view holiday management index with filters', function () {
         ->assertSee('21 Jul 2026')
         ->assertSee('2:45 AM')
         ->assertDontSee('Hari Kebangsaan');
+});
+
+test('holiday filters update results, reset pagination and only show reset when active', function () {
+    createHoliday();
+    createHoliday(['name' => 'Sarawak Day', 'state_codes' => 'SWK', 'date' => '2027-07-22', 'year' => 2027]);
+
+    Livewire::actingAs(adminForHolidays())->test(HolidayIndex::class)
+        ->assertDontSee('Reset')->assertDontSee('Filter')
+        ->call('setPage', 2)
+        ->set('search', 'kaamatan')->assertSet('paginators.page', 1)
+        ->assertSee('Pesta Kaamatan')->assertDontSee('Sarawak Day')->assertSee('Reset')
+        ->set('search', '')->set('year', '2027')->assertDontSee('Pesta Kaamatan')
+        ->set('stateCode', 'SBH')->assertSee('No holidays match')
+        ->set('year', '')->assertSee('Pesta Kaamatan')
+        ->set('scope', 'federal')->assertSee('No holidays match')
+        ->call('clearFilters')->assertDontSee('Reset')->assertSee('Sarawak Day')->assertSee('Pesta Kaamatan');
 });
 
 test('data admins can view holiday calendar with all statuses and filters', function () {
@@ -231,6 +252,21 @@ test('manual holiday creation validates required fields', function () {
         ]);
 });
 
+test('manual holiday dialog publishes records and returns duplicate errors without redirecting', function () {
+    $this->actingAs(adminForHolidays());
+    $this->get(route('admin.holidays.index'))->assertOk()
+        ->assertSee('data-modal="manual-holiday"', false)
+        ->assertSee('data-modal="create-override"', false);
+
+    $entry = [
+        'year' => 2028, 'date' => '2028-01-01', 'name' => 'Special holiday',
+        'state_codes' => ['SBH'], 'type' => 'custom', 'scope' => 'state',
+    ];
+    $this->postJson(route('admin.holidays.store'), $entry)->assertCreated()->assertJsonPath('message', 'Manual holiday added.');
+    $this->postJson(route('admin.holidays.store'), $entry)->assertUnprocessable()->assertJsonValidationErrors('name');
+    $this->assertDatabaseCount('holidays', 1);
+});
+
 test('manual holiday creation rejects invalid state codes', function () {
     $user = adminForHolidays();
 
@@ -304,6 +340,9 @@ test('holiday list provides create override action with selected holiday context
     $this->actingAs($user)
         ->get(route('admin.holidays.index'))
         ->assertOk()
+        ->assertSee('aria-label="Create override for Holiday For Override"', false)
+        ->assertSeeText('Create override')
+        ->assertSee('data-holiday=', false)
         ->assertSee(route('admin.overrides.create', ['holiday_id' => $holiday->id]), false);
 
     $this->actingAs($user)
