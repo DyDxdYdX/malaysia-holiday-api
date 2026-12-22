@@ -1,181 +1,148 @@
 <x-layouts::app :title="__('Dashboard')">
-    <div class="admin-page">
+    @php
+        $published = $statuses->get('published', 0);
+        $colors = ['published' => 'text-teal-600', 'confirmed' => 'text-sky-500', 'draft' => 'text-amber-500', 'overridden' => 'text-violet-400', 'cancelled' => 'text-zinc-400'];
+        $breakdown = array_replace(array_fill_keys(array_keys($colors), 0), $statuses->all());
+    @endphp
+    <div class="@container space-y-4">
         <div class="admin-header">
-            <div>
-                <div class="flex items-center gap-2">
-                    <div class="size-2 rounded-full bg-brand-red animate-pulse"></div>
-                    <p class="app-label text-brand-red">{{ __('Operational Console') }}</p>
-                </div>
-                <h1 class="app-page-title mt-3">{{ __('Holiday Data Dashboard') }}</h1>
-                <p class="app-page-copy mt-2">{{ __('Track official sources, manage import batches, and maintain the integrity of published holiday records.') }}</p>
-            </div>
-
-            <div class="flex flex-wrap gap-4">
-                <flux:button :href="route('admin.sources.create')" variant="primary" icon="document-arrow-up" wire:navigate>{{ __('New Source') }}</flux:button>
-                <flux:button :href="route('admin.batches.index')" variant="outline" icon="archive-box" wire:navigate>{{ __('All Batches') }}</flux:button>
+            <h1 class="app-page-title">{{ __('Overview') }}</h1>
+            <div class="flex flex-wrap gap-2">
+                <flux:button :href="route('admin.batches.index')" variant="ghost" wire:navigate>{{ __('Review batches') }}</flux:button>
+                <flux:button :href="route('admin.holidays.create')" icon="plus" wire:navigate>{{ __('Add holiday') }}</flux:button>
+                <flux:button :href="route('admin.sources.create')" variant="primary" icon="arrow-up-tray" wire:navigate>{{ __('Upload source') }}</flux:button>
             </div>
         </div>
 
-        <div class="grid gap-6 md:grid-cols-2 xl:grid-cols-4">
-            <div class="admin-stat-card group">
-                <div class="absolute -right-4 -top-4 text-brand-navy/5 transition-transform group-hover:scale-110 group-hover:text-brand-navy/10 dark:text-white/5 dark:group-hover:text-white/10">
-                    <flux:icon.calendar-days class="size-24" />
-                </div>
-                <div class="relative z-10">
-                    <p class="app-label">{{ __('Total Holidays') }}</p>
-                    <div class="mt-4 flex items-end justify-between">
-                        <p class="text-4xl font-extrabold tracking-tight text-brand-navy dark:text-white">{{ number_format($holidayCount) }}</p>
-                        <span class="app-badge app-badge-navy">{{ __('Catalog') }}</span>
-                    </div>
-                </div>
-            </div>
-
-            <div class="admin-stat-card group">
-                <div class="absolute -right-4 -top-4 text-brand-gold/5 transition-transform group-hover:scale-110 group-hover:text-brand-gold/10">
-                    <flux:icon.check-circle class="size-24" />
-                </div>
-                <div class="relative z-10">
-                    <p class="app-label">{{ __('Published') }}</p>
-                    <div class="mt-4 flex items-end justify-between">
-                        <p class="text-4xl font-extrabold tracking-tight text-brand-navy dark:text-white">{{ number_format($publishedHolidayCount) }}</p>
-                        <span class="app-badge app-badge-gold">{{ __('Public') }}</span>
-                    </div>
-                </div>
-            </div>
-
-            <div class="admin-stat-card group">
-                <div class="absolute -right-4 -top-4 text-brand-red/5 transition-transform group-hover:scale-110 group-hover:text-brand-red/10">
-                    <flux:icon.clock class="size-24" />
-                </div>
-                <div class="relative z-10">
-                    <p class="app-label">{{ __('Pending Batches') }}</p>
-                    <div class="mt-4 flex items-end justify-between">
-                        <p class="text-4xl font-extrabold tracking-tight text-brand-navy dark:text-white">{{ number_format($pendingBatchCount) }}</p>
-                        <span class="app-badge app-badge-red">{{ __('Review') }}</span>
-                    </div>
-                </div>
-            </div>
-
-            <div class="admin-stat-card group">
-                <div class="absolute -right-4 -top-4 text-brand-navy/5 transition-transform group-hover:scale-110 group-hover:text-brand-navy/10 dark:text-white/5 dark:group-hover:text-white/10">
-                    <flux:icon.document-duplicate class="size-24" />
-                </div>
-                <div class="relative z-10">
-                    <p class="app-label">{{ __('Active Sources') }}</p>
-                    <div class="mt-4 flex items-end justify-between">
-                        <p class="text-4xl font-extrabold tracking-tight text-brand-navy dark:text-white">{{ number_format($sourceCount) }}</p>
-                        <span class="app-badge app-badge-navy">{{ number_format($overrideCount) }} {{ __('overrides') }}</span>
-                    </div>
-                </div>
-            </div>
+        <div class="grid grid-cols-2 gap-3 @3xl:grid-cols-5">
+            @foreach ([
+                [__('Holiday records'), $holidayCount, 'admin.holidays.index'],
+                [__('Published'), $published, 'admin.holidays.index'],
+                [__('Pending batches'), $pendingBatchCount, 'admin.batches.index'],
+                [__('Sources'), $sourceCount, 'admin.sources.index'],
+                [__('Overrides'), $overrideCount, 'admin.overrides.index'],
+            ] as [$label, $count, $route])
+                <a href="{{ route($route) }}" wire:navigate class="group rounded-lg border border-app-outline p-3 hover:border-zinc-400 @max-3xl:first:col-span-2 @4xl:px-5 @4xl:py-4">
+                    <span class="flex items-center gap-1 text-sm text-app-copy-muted group-hover:text-app-copy">{{ $label }}<flux:icon.arrow-up-right class="size-3.5 opacity-0 group-hover:opacity-100" /></span>
+                    <span @class(['mt-1 block text-2xl font-semibold tracking-tight tabular-nums', 'text-amber-700 dark:text-amber-400' => $route === 'admin.batches.index' && $count])>{{ number_format($count) }}</span>
+                </a>
+            @endforeach
         </div>
 
-        <div class="grid gap-8 lg:grid-cols-[1.2fr_0.8fr]">
-            <section class="app-section">
-                <div class="mb-8 flex items-center justify-between gap-4">
-                    <div>
-                        <h2 class="text-xl font-extrabold tracking-tight text-brand-navy dark:text-white">{{ __('Recent Import Activity') }}</h2>
-                        <p class="app-page-copy mt-1">{{ __('Latest batches awaiting verification or publication workflow steps.') }}</p>
-                    </div>
-                    <flux:button :href="route('admin.batches.index')" variant="ghost" size="sm" icon-trailing="arrow-right" wire:navigate>{{ __('View All') }}</flux:button>
+        <div class="grid gap-4 @4xl:grid-cols-[minmax(0,1fr)_minmax(20rem,36%)] @6xl:grid-cols-[minmax(0,1fr)_minmax(26rem,34%)]">
+            <section class="min-w-0 rounded-lg border border-app-outline p-4 @4xl:p-5">
+                <div class="flex items-center justify-between gap-2">
+                    <h2 class="font-semibold tracking-tight"><a href="{{ route('admin.analytics') }}" wire:navigate class="hover:underline">{{ __('API traffic') }}</a></h2>
+                    <nav aria-label="{{ __('Traffic period') }}" class="flex rounded-md bg-app-surface-low p-0.5 text-xs font-medium">
+                        @foreach ([7, 30] as $days)
+                            <a href="{{ route('dashboard', ['period' => $days]) }}" wire:navigate @if ($days === $period) aria-current="page" @endif class="rounded-sm px-3 py-1.5 text-app-copy-muted hover:text-app-copy aria-[current=page]:bg-app-surface-card aria-[current=page]:text-app-copy aria-[current=page]:shadow-xs">{{ __(':days days', ['days' => $days]) }}</a>
+                        @endforeach
+                    </nav>
                 </div>
+                @if ($traffic['apiRequests'] === null)
+                    <div class="mt-4 grid min-h-44 place-content-center rounded-md bg-app-surface-low/50 px-4 text-center text-sm">
+                        <p class="font-medium">{{ __('No API counts available for these dates.') }}</p>
+                        <a href="{{ route('admin.analytics') }}" wire:navigate class="mt-1 text-app-copy-muted underline underline-offset-4">{{ __('Explore other dates in Analytics') }}</a>
+                    </div>
+                @else
+                    @php($peak = max($traffic['chartData']))
+                    <p class="mt-2 text-sm text-app-copy-muted"><span class="me-1 text-2xl font-semibold tracking-tight text-app-copy tabular-nums">{{ number_format($traffic['apiRequests']) }}</span>{{ __('recorded requests') }}</p>
+                    <div class="relative mt-5 flex h-36 border-y border-dashed border-app-outline before:absolute before:inset-x-0 before:top-1/2 before:border-t before:border-dashed before:border-app-outline">
+                        @foreach ($traffic['chartData'] as $date => $count)
+                            @php($description = \Illuminate\Support\Carbon::parse($date)->format('j M').' · '.($count === null ? __('Unavailable') : number_format($count)))
+                            <div tabindex="0" role="img" aria-label="{{ $description }}" class="group relative flex min-w-0 flex-1 items-end justify-center hover:bg-app-surface-low/50 focus-visible:bg-app-surface-low">
+                                <span class="pointer-events-none absolute bottom-full z-10 mb-1 hidden w-max rounded bg-accent px-2 py-1 text-xs text-accent-foreground group-hover:block group-focus:block {{ $loop->index < $period / 2 ? 'left-0' : 'right-0' }}">{{ $description }}</span>
+                                @if ($count === null)
+                                    <span class="w-2/3 max-w-10 border-t border-dashed border-app-copy-muted"></span>
+                                @else
+                                    <span class="min-h-px w-2/3 max-w-10 rounded-t-sm bg-teal-600 dark:bg-teal-500" style="height: {{ $count * 100 / $peak }}%"></span>
+                                @endif
+                            </div>
+                        @endforeach
+                    </div>
+                    <div class="mt-2 flex justify-between gap-2 text-xs text-app-copy-muted">
+                        <span>{{ \Illuminate\Support\Carbon::parse(array_key_first($traffic['chartData']))->format('j M') }}</span>
+                        <span>{{ __('Dashed: unavailable · UTC') }}</span>
+                        <span>{{ \Illuminate\Support\Carbon::parse(array_key_last($traffic['chartData']))->format('j M') }}</span>
+                    </div>
+                @endif
+            </section>
 
-                <div class="overflow-hidden rounded-xl border border-app-outline bg-app-surface-low/30">
-                    <table class="app-table">
-                        <thead>
-                            <tr>
-                                <th>{{ __('Batch ID') }}</th>
-                                <th>{{ __('Source Reference') }}</th>
-                                <th>{{ __('Workflow Status') }}</th>
-                                <th>{{ __('Record Progress') }}</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @forelse ($recentBatches as $batch)
-                                <tr class="group cursor-pointer transition-colors" onclick="window.location='{{ route('admin.batches.show', $batch) }}'">
-                                    <td><span class="font-mono font-bold text-brand-red">#{{ $batch->id }}</span></td>
-                                    <td>
-                                        <div class="flex items-center gap-2">
-                                            <flux:icon.document-text class="size-4 text-app-copy-muted" />
-                                            <span class="font-semibold">{{ $batch->source?->source_name ?? __('Unknown Source') }}</span>
-                                        </div>
-                                    </td>
-                                    <td>
-                                        <span @class([
-                                            'app-badge',
-                                            'app-badge-red' => in_array($batch->status, ['pending', 'failed']),
-                                            'app-badge-gold' => $batch->status === 'reviewing',
-                                            'app-badge-navy' => $batch->status === 'published',
-                                        ])>{{ $batch->status }}</span>
-                                    </td>
-                                    <td>
-                                        <div class="flex items-center gap-3">
-                                            <div class="h-1.5 w-24 overflow-hidden rounded-full bg-app-outline">
-                                                <div class="h-full bg-brand-navy dark:bg-brand-red" style="width: {{ ($batch->total_rows > 0) ? ($batch->valid_rows / $batch->total_rows) * 100 : 0 }}%"></div>
-                                            </div>
-                                            <span class="text-xs font-bold text-app-copy-muted">{{ $batch->valid_rows }}/{{ $batch->total_rows }}</span>
-                                        </div>
-                                    </td>
-                                </tr>
-                            @empty
-                                <tr>
-                                    <td colspan="4" class="py-12 text-center text-app-copy-muted">
-                                        <flux:icon.archive-box-x-mark class="mx-auto mb-3 size-10 opacity-20" />
-                                        <p class="font-medium">{{ __('No import batches found.') }}</p>
-                                    </td>
-                                </tr>
-                            @endforelse
-                        </tbody>
-                    </table>
+            <section class="@container/status flex min-w-0 flex-col rounded-lg border border-app-outline p-4 @4xl:p-5">
+                <h2 class="font-semibold tracking-tight">{{ __('Publication status') }}</h2>
+                <div class="mt-4 flex flex-1 flex-col items-center justify-center gap-5 @sm/status:flex-row @sm/status:gap-6">
+                    <svg aria-hidden="true" viewBox="0 0 100 100" class="aspect-square w-32 shrink-0 -rotate-90 @sm/status:w-[40%] @sm/status:max-w-48" fill="none" stroke="currentColor" stroke-width="50">
+                        @if ($holidayCount)
+                            @php($offset = 0)
+                            @foreach ($breakdown as $status => $count)
+                                @continue(! $count)
+                                <circle cx="50" cy="50" r="25" pathLength="{{ $holidayCount }}" stroke-dasharray="{{ $count }} {{ $holidayCount }}" stroke-dashoffset="-{{ $offset }}" class="{{ $colors[$status] ?? 'text-zinc-500' }}" />
+                                @php($offset += $count)
+                            @endforeach
+                        @else
+                            <circle cx="50" cy="50" r="25" class="text-app-surface-low" />
+                        @endif
+                    </svg>
+                    <dl class="w-full space-y-2.5 text-sm @sm/status:flex-1">
+                        @foreach ($breakdown as $status => $count)
+                            <div class="flex items-center justify-between gap-2">
+                                <dt class="flex items-center gap-2"><span class="size-2 rounded-full bg-current {{ $colors[$status] ?? 'text-zinc-500' }}"></span>{{ str($status)->replace('_', ' ')->ucfirst() }}</dt>
+                                <dd class="flex gap-2 text-right tabular-nums"><span class="font-medium">{{ number_format($count) }}</span><span class="w-10 text-app-copy-muted">{{ $holidayCount ? round(100 * $count / $holidayCount).'%' : '—' }}</span></dd>
+                            </div>
+                        @endforeach
+                    </dl>
                 </div>
             </section>
 
-            <section class="app-section bg-brand-navy text-white">
-                <div class="mb-8">
-                    <p class="app-label text-brand-gold-soft">{{ __('Operational Workflow') }}</p>
-                    <h2 class="mt-3 text-2xl font-extrabold tracking-tight">{{ __('Source to Public API') }}</h2>
-                    <p class="mt-2 text-sm leading-relaxed text-slate-400">{{ __('Our rigorous pipeline ensures data integrity across the platform.') }}</p>
+            <section class="min-w-0 rounded-lg border border-app-outline p-4 @4xl:p-5">
+                <div class="mb-4 flex items-center justify-between gap-3">
+                    <h2 class="font-semibold tracking-tight">{{ __('Recent imports') }}</h2>
+                    <a href="{{ route('admin.batches.index') }}" wire:navigate class="text-sm text-app-copy-muted hover:underline">{{ __('All batches') }}</a>
                 </div>
-
-                <div class="space-y-6">
-                    <div class="group relative flex gap-5 rounded-xl border border-white/10 bg-white/5 p-5 transition-all hover:bg-white/10">
-                        <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-brand-gold/20 text-brand-gold transition-transform group-hover:scale-110">
-                            <flux:icon.document-plus class="size-5" />
-                        </div>
-                        <div>
-                            <p class="font-bold text-white">{{ __('1. Upload Official Source') }}</p>
-                            <p class="mt-1 text-xs leading-relaxed text-slate-400">{{ __('Archive PDFs or links to official state gazettes and government holiday announcements.') }}</p>
-                        </div>
+                @if ($recentBatches->isEmpty())
+                    <p class="py-3 text-sm text-app-copy-muted">{{ __('No imports yet.') }} <a href="{{ route($sourceCount ? 'admin.sources.index' : 'admin.sources.create') }}" wire:navigate class="text-app-copy underline underline-offset-4">{{ $sourceCount ? __('Choose a source') : __('Upload your first source') }}</a></p>
+                @else
+                    <div class="overflow-x-auto">
+                        <table class="app-table app-table-compact">
+                            <thead><tr><th>{{ __('Batch') }}</th><th>{{ __('Source') }}</th><th>{{ __('Status') }}</th><th>{{ __('Valid rows') }}</th></tr></thead>
+                            <tbody>
+                                @foreach ($recentBatches as $batch)
+                                    <tr class="relative">
+                                        <td><a href="{{ route('admin.batches.show', $batch) }}" wire:navigate class="font-medium after:absolute after:inset-0">#{{ $batch->id }}</a></td>
+                                        <td class="max-w-64 break-words">{{ $batch->source?->source_name ?? __('Unknown source') }} <span class="text-app-copy-muted">· {{ $batch->year }}</span></td>
+                                        <td><span @class(['text-xs font-medium', match ($batch->status) { 'published' => 'text-teal-700 dark:text-teal-300', 'failed', 'rejected' => 'text-red-700 dark:text-red-300', default => 'text-amber-800 dark:text-amber-300' }])>{{ str($batch->status)->replace('_', ' ')->ucfirst() }}</span></td>
+                                        <td class="text-xs tabular-nums">
+                                            {{ number_format($batch->valid_rows) }}/{{ number_format($batch->total_rows) }}
+                                            @if ($batch->total_rows)
+                                                <progress aria-label="{{ __('Valid rows') }}" value="{{ $batch->valid_rows }}" max="{{ $batch->total_rows }}" class="mt-1 block h-1 w-20 appearance-none overflow-hidden rounded-sm bg-app-surface-low [&::-webkit-progress-bar]:bg-app-surface-low [&::-webkit-progress-value]:bg-teal-600 [&::-moz-progress-bar]:bg-teal-600"></progress>
+                                            @endif
+                                        </td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
                     </div>
+                @endif
+            </section>
 
-                    <div class="group relative flex gap-5 rounded-xl border border-white/10 bg-white/5 p-5 transition-all hover:bg-white/10">
-                        <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-brand-red/20 text-brand-red-bright transition-transform group-hover:scale-110">
-                            <flux:icon.magnifying-glass-circle class="size-5" />
-                        </div>
-                        <div>
-                            <p class="font-bold text-white">{{ __('2. Ingest and Verify') }}</p>
-                            <p class="mt-1 text-xs leading-relaxed text-slate-400">{{ __('Parse CSV exports into draft batches. Cross-reference records against the uploaded source files.') }}</p>
-                        </div>
-                    </div>
-
-                    <div class="group relative flex gap-5 rounded-xl border border-white/10 bg-white/5 p-5 transition-all hover:bg-white/10">
-                        <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-emerald-500/20 text-emerald-400 transition-transform group-hover:scale-110">
-                            <flux:icon.cloud-arrow-up class="size-5" />
-                        </div>
-                        <div>
-                            <p class="font-bold text-white">{{ __('3. Publish with Confidence') }}</p>
-                            <p class="mt-1 text-xs leading-relaxed text-slate-400">{{ __('Approved records are synced to the public API. Use overrides for gazetted mid-year corrections.') }}</p>
-                        </div>
-                    </div>
+            <section class="min-w-0 rounded-lg border border-app-outline p-4 @4xl:p-5">
+                <div class="mb-4 flex items-center justify-between gap-3">
+                    <h2 class="font-semibold tracking-tight">{{ __('Recent activity') }}</h2>
+                    <a href="{{ route('admin.audit-logs.index') }}" wire:navigate class="text-sm text-app-copy-muted hover:underline">{{ __('Audit logs') }}</a>
                 </div>
-
-                <div class="mt-8 rounded-xl bg-white/5 p-4 text-center">
-                    <p class="text-[10px] font-bold tracking-widest text-slate-500 uppercase">{{ __('System Integrity Check') }}</p>
-                    <div class="mt-2 flex items-center justify-center gap-2 text-emerald-400">
-                        <span class="size-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-                        <span class="text-xs font-bold">{{ __('All systems operational') }}</span>
-                    </div>
-                </div>
+                <ol class="divide-y divide-app-outline">
+                    @forelse ($recentActivity as $event)
+                        <li class="py-3 text-sm">
+                            <p class="font-medium break-words">{{ str($event->action)->replace(['_', '.'], ' ')->ucfirst() }} @if ($event->entity_id)<span class="text-app-copy-muted">#{{ $event->entity_id }}</span>@endif</p>
+                            <div class="mt-1 flex justify-between gap-2 text-xs text-app-copy-muted">
+                                <span class="truncate">{{ $event->actor?->name ?? __('System') }}</span>
+                                <time class="shrink-0" datetime="{{ $event->created_at->toIso8601String() }}">{{ $event->created_at->diffForHumans() }}</time>
+                            </div>
+                        </li>
+                    @empty
+                        <li class="py-3 text-sm text-app-copy-muted">{{ __('No activity recorded yet.') }}</li>
+                    @endforelse
+                </ol>
             </section>
         </div>
     </div>

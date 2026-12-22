@@ -15,16 +15,16 @@
         </head>
         <body class="app-shell antialiased">
             {{-- Premium Header matching home & playground --}}
-            <header class="sticky top-0 z-40 border-b border-app-outline bg-app-surface/80 backdrop-blur-lg">
+            <header class="sticky top-0 z-40 border-b border-app-outline bg-app-surface-card">
                 <div class="app-container flex h-16 items-center justify-between gap-6">
-                    <a href="{{ route('home') }}" class="flex items-center gap-3 font-extrabold tracking-tight text-brand-navy dark:text-white">
-                        <span class="flex size-9 items-center justify-center rounded-xl bg-white shadow-lg">
+                    <a href="{{ route('home') }}" class="flex items-center gap-3 font-semibold tracking-tight text-brand-navy dark:text-white">
+                        <span class="flex size-9 items-center justify-center rounded-xl bg-white shadow-xs">
                             <img src="{{ asset('logo.png') }}" class="size-6" alt="{{ config('app.name', 'Malaysia Holiday API') }}" />
                         </span>
                         <span class="text-xl">{{ config('app.name', 'Holiday API') }}</span>
                     </a>
 
-                    <nav class="hidden items-center gap-10 text-sm font-bold text-app-copy-muted md:flex">
+                    <nav class="hidden items-center gap-6 text-sm font-medium text-app-copy-muted md:flex">
                         <a href="{{ route('home') }}#features" class="transition-colors hover:text-brand-red">{{ __('Features') }}</a>
                         <a href="{{ route('home') }}#workflow" class="transition-colors hover:text-brand-red">{{ __('Workflow') }}</a>
                         <span class="text-brand-red font-bold">{{ __('Calendar') }}</span>

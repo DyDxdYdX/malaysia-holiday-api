@@ -1,9 +1,8 @@
 <div class="admin-page">
     <div class="admin-header">
         <div>
-            <p class="app-label text-brand-red">{{ __('Batch Review') }}</p>
-            <h1 class="app-page-title mt-2">{{ __('Batch #:id', ['id' => $batch->id]) }}</h1>
-            <p class="app-page-copy mt-2">
+            <h1 class="app-page-title">{{ __('Batch #:id', ['id' => $batch->id]) }}</h1>
+            <p class="app-page-copy mt-1">
                 <span class="capitalize">{{ $batch->status }}</span> ·
                 <span class="uppercase">{{ $batch->import_method }}</span> ·
                 {{ $batch->valid_rows }}/{{ $batch->total_rows }} {{ __('valid rows') }}
@@ -72,10 +71,10 @@
     @endif
 
     <div class="grid gap-4 md:grid-cols-4">
-        <div class="admin-stat-card"><p class="app-label">{{ __('Total') }}</p><p class="mt-4 text-3xl font-bold text-brand-navy dark:text-white">{{ $batch->total_rows }}</p></div>
-        <div class="admin-stat-card"><p class="app-label">{{ __('Valid') }}</p><p class="mt-4 text-3xl font-bold text-brand-navy dark:text-white">{{ $batch->valid_rows }}</p></div>
-        <div class="admin-stat-card"><p class="app-label">{{ __('Invalid') }}</p><p class="mt-4 text-3xl font-bold text-brand-red">{{ $batch->invalid_rows }}</p></div>
-        <div class="admin-stat-card"><p class="app-label">{{ __('Warnings') }}</p><p class="mt-4 text-3xl font-bold text-brand-gold">{{ $batch->warning_rows }}</p></div>
+        <div class="admin-stat-card"><p class="app-label">{{ __('Total') }}</p><p class="mt-2 text-2xl font-semibold text-brand-navy dark:text-white">{{ $batch->total_rows }}</p></div>
+        <div class="admin-stat-card"><p class="app-label">{{ __('Valid') }}</p><p class="mt-2 text-2xl font-semibold text-brand-navy dark:text-white">{{ $batch->valid_rows }}</p></div>
+        <div class="admin-stat-card"><p class="app-label">{{ __('Invalid') }}</p><p class="mt-2 text-2xl font-semibold text-brand-red">{{ $batch->invalid_rows }}</p></div>
+        <div class="admin-stat-card"><p class="app-label">{{ __('Warnings') }}</p><p class="mt-2 text-2xl font-semibold text-brand-gold">{{ $batch->warning_rows }}</p></div>
     </div>
 
     <div class="space-y-6">
@@ -97,7 +96,7 @@
             <button
                 type="button"
                 wire:click="$set('activeTab', 'approvals')"
-                class="{{ $activeTab === 'approvals' ? 'border-brand-red text-brand-red font-semibold' : 'border-transparent text-app-copy-muted hover:text-app-copy' }} -mb-px cursor-pointer border-b-2 px-4 py-2.5 text-sm transition-all focus:outline-hidden"
+                class="{{ $activeTab === 'approvals' ? 'border-accent text-app-copy font-semibold' : 'border-transparent text-app-copy-muted hover:text-app-copy' }} -mb-px cursor-pointer border-b-2 px-4 py-2.5 text-sm transition-all focus:outline-hidden"
             >
                 {{ __('Holidays for Review') }}
                 <span class="ml-1.5 rounded-full bg-slate-100 px-1.5 py-0.5 text-xs font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-400">
@@ -107,7 +106,7 @@
             <button
                 type="button"
                 wire:click="$set('activeTab', 'audit')"
-                class="{{ $activeTab === 'audit' ? 'border-brand-red text-brand-red font-semibold' : 'border-transparent text-app-copy-muted hover:text-app-copy' }} -mb-px cursor-pointer border-b-2 px-4 py-2.5 text-sm transition-all focus:outline-hidden"
+                class="{{ $activeTab === 'audit' ? 'border-accent text-app-copy font-semibold' : 'border-transparent text-app-copy-muted hover:text-app-copy' }} -mb-px cursor-pointer border-b-2 px-4 py-2.5 text-sm transition-all focus:outline-hidden"
             >
                 {{ __('Row Audit Logs & Validation') }}
                 <span class="ml-1.5 rounded-full bg-slate-100 px-1.5 py-0.5 text-xs font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-400">
@@ -148,7 +147,7 @@
                 </div>
             @endif
 
-            <div class="app-card overflow-hidden">
+            <div class="app-card overflow-x-auto">
                 <div class="flex flex-col gap-4 border-b border-app-border px-4 py-3">
                     <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
                         <p class="app-label">{{ __('Holiday approvals') }}</p>
@@ -463,7 +462,7 @@
         @endif
 
         @if ($activeTab === 'audit')
-            <div class="app-card overflow-hidden">
+            <div class="app-card overflow-x-auto">
                 <table class="app-table">
                     <thead>
                         <tr>

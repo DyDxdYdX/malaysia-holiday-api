@@ -2,9 +2,8 @@
     <div class="admin-page">
         <div class="admin-header">
             <div>
-                <p class="app-label text-brand-red">{{ __('Import Sources') }}</p>
-                <h1 class="app-page-title mt-2">{{ __('Upload Source') }}</h1>
-                <p class="app-page-copy mt-2">{{ __('Store source metadata, optional file path, and checksum for traceable imports.') }}</p>
+                <h1 class="app-page-title">{{ __('Upload Source') }}</h1>
+                <p class="app-page-copy mt-1">{{ __('Store source metadata, optional file path, and checksum for traceable imports.') }}</p>
             </div>
         </div>
 

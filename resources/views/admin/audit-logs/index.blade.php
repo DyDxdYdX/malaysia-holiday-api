@@ -2,13 +2,12 @@
     <div class="admin-page">
         <div class="admin-header">
             <div>
-                <p class="app-label text-brand-red">{{ __('Traceability') }}</p>
-                <h1 class="app-page-title mt-2">{{ __('Audit Logs') }}</h1>
-                <p class="app-page-copy mt-2">{{ __('Review create, update, and delete actions with actor and before/after details.') }}</p>
+                <h1 class="app-page-title">{{ __('Audit Logs') }}</h1>
+                <p class="app-page-copy mt-1">{{ __('Review create, update, and delete actions with actor and before/after details.') }}</p>
             </div>
         </div>
 
-        <div class="app-card overflow-hidden">
+        <div class="app-card overflow-x-auto">
             <table class="app-table">
                 <thead>
                     <tr>

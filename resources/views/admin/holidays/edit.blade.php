@@ -2,9 +2,8 @@
     <div class="admin-page">
         <div class="admin-header">
             <div>
-                <p class="app-label text-brand-red">{{ __('Draft Holiday') }}</p>
-                <h1 class="app-page-title mt-2">{{ __('Edit Holiday') }}</h1>
-                <p class="app-page-copy mt-2">{{ __('Confirm row details before the batch is published.') }}</p>
+                <h1 class="app-page-title">{{ __('Edit Holiday') }}</h1>
+                <p class="app-page-copy mt-1">{{ __('Confirm row details before the batch is published.') }}</p>
             </div>
         </div>
 
