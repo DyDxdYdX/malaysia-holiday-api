@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\SchoolHoliday;
 use App\Support\AuditLogger;
 use App\Support\MalaysiaStates;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -15,30 +16,9 @@ use Illuminate\View\View;
 
 class SchoolHolidayController extends Controller
 {
-    public function index(Request $request): View
+    public function index(): View
     {
-        $year = $request->integer('year') ?: now()->year;
-        $stateCode = strtoupper(trim($request->string('state_code')->toString()));
-        $status = trim($request->string('status')->toString());
-
-        return view('admin.school-holidays.index', [
-            'schoolHolidays' => SchoolHoliday::query()
-                ->where('year', $year)
-                ->when($stateCode !== '', fn ($query) => $query->forState($stateCode))
-                ->when($status !== '', fn ($query) => $query->where('status', $status))
-                ->orderBy('start_date')
-                ->orderBy('school_group')
-                ->paginate(50)
-                ->withQueryString(),
-            'draftCount' => SchoolHoliday::query()->where('year', $year)->where('status', 'draft')->count(),
-            'filters' => [
-                'year' => (string) $year,
-                'state_code' => $stateCode,
-                'status' => $status,
-            ],
-            'stateOptions' => MalaysiaStates::options(),
-            'schoolGroups' => MalaysiaStates::schoolGroups(),
-        ]);
+        return view('admin.school-holidays.index');
     }
 
     public function create(): View
@@ -57,7 +37,7 @@ class SchoolHolidayController extends Controller
         return $this->form($schoolHoliday);
     }
 
-    public function store(Request $request, AuditLogger $auditLogger): RedirectResponse
+    public function store(Request $request, AuditLogger $auditLogger): RedirectResponse|JsonResponse
     {
         $schoolHoliday = SchoolHoliday::query()->create($this->validateSchoolHoliday($request));
         $auditLogger->logFromRequest(
@@ -68,10 +48,14 @@ class SchoolHolidayController extends Controller
             newValues: $auditLogger->modelSnapshot($schoolHoliday),
         );
 
+        if ($request->expectsJson()) {
+            return response()->json(['message' => __('School holiday added.')]);
+        }
+
         return $this->redirectToYear($schoolHoliday->year, 'School holiday added.');
     }
 
-    public function update(Request $request, SchoolHoliday $schoolHoliday, AuditLogger $auditLogger): RedirectResponse
+    public function update(Request $request, SchoolHoliday $schoolHoliday, AuditLogger $auditLogger): RedirectResponse|JsonResponse
     {
         $oldValues = $schoolHoliday->toArray();
         $schoolHoliday->update($this->validateSchoolHoliday($request, $schoolHoliday));
@@ -83,6 +67,10 @@ class SchoolHolidayController extends Controller
             oldValues: $oldValues,
             newValues: $auditLogger->modelSnapshot($schoolHoliday),
         );
+
+        if ($request->expectsJson()) {
+            return response()->json(['message' => __('School holiday updated.')]);
+        }
 
         return $this->redirectToYear($schoolHoliday->year, 'School holiday updated.');
     }

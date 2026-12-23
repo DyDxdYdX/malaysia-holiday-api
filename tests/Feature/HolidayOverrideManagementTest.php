@@ -30,6 +30,24 @@ function publishedHoliday(array $attributes = []): Holiday
     ]);
 }
 
+test('override dialog only applies corrections to published records', function () {
+    $this->actingAs(overrideAdmin());
+    $holiday = publishedHoliday();
+    $this->get(route('admin.overrides.index'))->assertOk()
+        ->assertSeeInOrder(['data-modal="create-override"', 'bg-red-500', 'Remove holiday'], false);
+    $data = [
+        'action' => 'rename', 'name' => 'Updated holiday', 'reason' => 'Gazette correction',
+        'year' => 2026, 'date' => '2026-08-31', 'state_code' => 'KUL',
+    ];
+    $this->postJson(route('admin.overrides.store'), $data)->assertJsonValidationErrors('holiday_id');
+    $data['holiday_id'] = $holiday->id;
+    $this->postJson(route('admin.overrides.store'), $data)->assertCreated();
+    expect($holiday->refresh()->name)->toBe('Updated holiday');
+    $this->get(route('admin.overrides.index'))->assertOk()->assertSee('Original: Holiday Target');
+    $this->postJson(route('admin.overrides.store'), $data)->assertJsonValidationErrors('holiday_id');
+    $this->assertDatabaseCount('holiday_overrides', 1);
+});
+
 test('data admin can access override edit page', function () {
     $user = overrideAdmin();
     $holiday = publishedHoliday();

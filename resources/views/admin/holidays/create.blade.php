@@ -2,9 +2,8 @@
     <div class="admin-page">
         <div class="admin-header">
             <div>
-                <p class="app-label text-brand-red">{{ __('Manual Calendar Entry') }}</p>
-                <h1 class="app-page-title mt-2">{{ __('Add Manual Holiday') }}</h1>
-                <p class="app-page-copy mt-2">{{ __('Create a published holiday record for ad-hoc corrections or additions.') }}</p>
+                <h1 class="app-page-title">{{ __('Add Manual Holiday') }}</h1>
+                <p class="app-page-copy mt-1">{{ __('Create a published holiday record for ad-hoc corrections or additions.') }}</p>
             </div>
         </div>
 

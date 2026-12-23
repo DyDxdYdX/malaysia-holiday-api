@@ -8,7 +8,7 @@
             'ogType' => 'website',
         ])
     </head>
-    <body class="app-shell antialiased">
+    <body class="brand-theme app-shell antialiased">
         <header class="sticky top-0 z-40 border-b border-app-outline bg-app-surface/80 backdrop-blur-lg">
             <div class="app-container flex h-16 items-center justify-between gap-6">
                 <a href="{{ route('home') }}" class="flex items-center gap-3 font-extrabold tracking-tight text-brand-navy dark:text-white">

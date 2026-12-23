@@ -1,9 +1,10 @@
 <flux:dropdown position="bottom" align="start">
     <flux:sidebar.profile
+        class="rounded-sm! border border-app-outline p-2! in-data-flux-sidebar-collapsed-desktop:p-[3px]!"
         :name="auth()->user()->name"
         :initials="auth()->user()->initials()"
         icon:trailing="chevrons-up-down"
-        avatar:class="bg-accent text-accent-foreground"
+        avatar:class="rounded-sm! bg-zinc-200 text-zinc-800 dark:bg-zinc-700 dark:text-zinc-100"
         data-test="sidebar-menu-button"
     />
 

@@ -8,6 +8,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\View\View;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class AnalyticsDashboard extends Component
 {
@@ -51,17 +52,53 @@ class AnalyticsDashboard extends Component
         $this->isCustomRangeOpen = false;
     }
 
+    public function export(AnalyticsDashboardMetrics $metrics): StreamedResponse
+    {
+        abort_unless(auth()->user()?->role === 'admin', 403);
+        [$start, $end] = $this->selectedPeriod();
+        $stats = $metrics->performance($start, $end);
+        $chart = $metrics->snapshot($start, $end, $this->granularity($start, $end))['chartData'];
+
+        return response()->streamDownload(function () use ($stats, $chart): void {
+            $file = fopen('php://output', 'w');
+            fputcsv($file, ['Metric', 'Period or category', 'Value'], escape: '');
+            foreach ($chart as $date => $count) {
+                fputcsv($file, ['Recorded API requests', $date, $count], escape: '');
+            }
+            foreach (['endpoints' => 'Endpoint responses', 'codes' => 'HTTP responses'] as $key => $label) {
+                foreach ($stats[$key] as $name => $count) {
+                    fputcsv($file, [$label, $name, $count], escape: '');
+                }
+            }
+            foreach (['average' => 'Requests per recorded day', 'latency' => 'Average response (ms)', 'errorRate' => 'Error rate (%)'] as $key => $label) {
+                fputcsv($file, [$label, 'Selected period', $stats[$key]], escape: '');
+            }
+            fclose($file);
+        }, 'api-analytics-'.($start?->toDateString() ?? 'all').'-'.$end->toDateString().'.csv', ['Content-Type' => 'text/csv']);
+    }
+
     public function render(AnalyticsDashboardMetrics $metrics): View
     {
         [$startDate, $endDate] = $this->selectedPeriod();
-        $granularity = match (true) {
+        $previousEnd = $startDate?->copy()->subDay()->endOfDay();
+        $previousStart = $previousEnd?->copy()->subDays((int) $startDate->diffInDays($endDate->copy()->startOfDay()))->startOfDay();
+
+        return view('livewire.admin.analytics-dashboard', [
+            ...$metrics->snapshot($startDate, $endDate, $this->granularity($startDate, $endDate)),
+            'stats' => $metrics->performance($startDate, $endDate),
+            'previous' => $previousEnd ? $metrics->performance($previousStart, $previousEnd) : null,
+            'comparison' => $previousEnd ? $previousStart->format('j M Y').' – '.$previousEnd->format('j M Y') : null,
+        ])->layout('layouts.app');
+    }
+
+    private function granularity(?CarbonInterface $startDate, CarbonInterface $endDate): string
+    {
+        return match (true) {
             $startDate === null, $startDate->diffInDays($endDate) > 730 => 'year',
             $this->timeframe === 'year', $startDate->diffInDays($endDate) > 45 => 'month',
             default => 'day',
         };
 
-        return view('livewire.admin.analytics-dashboard', $metrics->snapshot($startDate, $endDate, $granularity))
-            ->layout('layouts.app');
     }
 
     /**

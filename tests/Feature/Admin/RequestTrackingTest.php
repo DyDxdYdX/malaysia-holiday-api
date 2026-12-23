@@ -125,6 +125,10 @@ test('admins can view daily monthly yearly and all-time recorded traffic', funct
         ->assertViewHas('totalRequests', 26)
         ->assertViewHas('apiRequests', 18)
         ->assertViewHas('chartData', [2023 => 8, 2024 => null, 2025 => 5, 2026 => 5])
+        ->assertSee('2024 · Unavailable')
+        ->assertSee('2023 · 8')
+        ->assertSee('points="62.5,37.5 87.5,37.5"', false)
+        ->assertSee('4.5')
         ->call('openCustomRange')
         ->assertSet('isCustomRangeOpen', true)
         ->set('customStartDate', '2025-09-01')
@@ -146,6 +150,38 @@ test('an unrecorded day displays an unavailable count instead of zero', function
         ->assertViewHas('apiRequests', null)
         ->assertViewHas('chartData', [now()->toDateString() => null])
         ->assertSee('Unavailable');
+});
+
+test('response metrics aggregate route templates and errors without recording private paths', function () {
+    $this->getJson('/api/v1/states?private=secret')->assertOk();
+    $this->getJson('/api/v1/states')->assertOk();
+    $this->getJson('/api/v1/private-value')->assertNotFound();
+    $this->getJson('/api/v1/holidays?year=bad')->assertUnprocessable();
+
+    $this->assertDatabaseCount('analytics_api_responses', 3);
+    $this->assertDatabaseHas('analytics_api_responses', ['endpoint' => 'GET /api/v1/states', 'status_code' => 200, 'responses' => 2]);
+    $this->assertDatabaseHas('analytics_api_responses', ['endpoint' => 'Unmatched API route', 'status_code' => 404]);
+    $this->assertDatabaseHas('analytics_api_responses', ['endpoint' => 'GET /api/v1/holidays', 'status_code' => 422]);
+    expect(DB::table('analytics_api_responses')->sum('duration_us'))->toBeGreaterThan(0);
+
+    Livewire::actingAs(User::factory()->create())->test(AnalyticsDashboard::class)
+        ->assertSee('50.00%')->assertSee('GET /api/v1/states')->assertDontSee('private-value')
+        ->call('export')->assertFileDownloaded();
+});
+
+test('analytics compares equal windows and weights response timings by sample count', function () {
+    $this->travelTo(now()->setDate(2026, 11, 24)->startOfDay());
+    DB::table('analytics_daily_requests')->insert([
+        ['stat_date' => '2026-11-17', 'live_api_requests' => 10],
+        ['stat_date' => '2026-11-24', 'live_api_requests' => 15],
+    ]);
+    DB::table('analytics_api_responses')->insert([
+        ['stat_date' => '2026-11-24', 'endpoint' => 'GET /api/v1/states', 'status_code' => 200, 'responses' => 9, 'duration_us' => 90000],
+        ['stat_date' => '2026-11-24', 'endpoint' => 'GET /api/v1/states', 'status_code' => 429, 'responses' => 1, 'duration_us' => 30000],
+    ]);
+    Livewire::actingAs(User::factory()->create())->test(AnalyticsDashboard::class)
+        ->assertSee('+50%')->assertSee('12.0 ms')->assertSee('10.00%')->assertSee('24 Nov 2026')
+        ->set('timeframe', 'all')->assertDontSee('vs prior period');
 });
 
 test('custom analytics time range requires the start date to precede the end date', function () {
