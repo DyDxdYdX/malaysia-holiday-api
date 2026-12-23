@@ -146,7 +146,7 @@ class HolidayController extends Controller
             ->with('status', 'Manual holiday added.');
     }
 
-    public function update(Request $request, Holiday $holiday, AuditLogger $auditLogger): RedirectResponse
+    public function update(Request $request, Holiday $holiday, AuditLogger $auditLogger): RedirectResponse|JsonResponse
     {
         $oldValues = $holiday->toArray();
         $request->merge([
@@ -196,6 +196,10 @@ class HolidayController extends Controller
             oldValues: $oldValues,
             newValues: $holiday->fresh()?->toArray(),
         );
+
+        if ($request->expectsJson()) {
+            return response()->json(['message' => __('Holiday updated.')]);
+        }
 
         return redirect()
             ->route('admin.batches.show', $holiday->holiday_import_batch_id)

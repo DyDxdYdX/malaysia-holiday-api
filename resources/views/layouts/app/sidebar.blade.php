@@ -11,7 +11,7 @@
                     [__('Analytics'), 'chart-bar', 'admin.analytics', 'admin.analytics'],
                 ],
                 __('Holidays') => [
-                    [__('Holiday Records'), 'table-cells', 'admin.holidays.index', ['admin.holidays.index', 'admin.holidays.create', 'admin.holidays.edit']],
+                    [__('Holiday Records'), 'clipboard-document-list', 'admin.holidays.index', ['admin.holidays.index', 'admin.holidays.create', 'admin.holidays.edit']],
                     [__('Holiday Calendar'), 'calendar-days', 'admin.holidays.calendar', 'admin.holidays.calendar'],
                     [__('School Holidays'), 'academic-cap', 'admin.school-holidays.index', 'admin.school-holidays.*'],
                     [__('Overrides'), 'adjustments-horizontal', 'admin.overrides.index', 'admin.overrides.*'],
@@ -70,35 +70,68 @@
                     <flux:icon.chevron-right class="size-3.5 text-app-copy-muted" />
                     <span class="truncate" aria-current="page">{{ $title ?? __('Dashboard') }}</span>
                 </nav>
-                <div class="ms-auto flex items-center gap-2 sm:gap-4" x-data="{ query: '' }" x-on:keydown.window="if (($event.metaKey || $event.ctrlKey) && $event.key.toLowerCase() === 'k') { $event.preventDefault(); $flux.modal('pages').show() }">
+                <div class="ms-auto flex items-center gap-2 sm:gap-3" x-data="{
+                    query: '',
+                    get matches() {
+                        return [...this.$refs.results.querySelectorAll('a')].filter(link => link.dataset.label.toLowerCase().includes(this.query.trim().toLowerCase()));
+                    },
+                    move(step) {
+                        const links = this.matches;
+                        const index = links.indexOf(document.activeElement);
+                        if (index + step < 0 && index !== -1) this.$refs.search.focus();
+                        else links[index === -1 && step < 0 ? links.length - 1 : index + step]?.focus();
+                    }
+                }" x-on:keydown.window="if (($event.metaKey || $event.ctrlKey) && $event.key.toLowerCase() === 'k') { $event.preventDefault(); $flux.modal('pages').show(); $refs.search.focus() }">
                     <flux:modal.trigger name="pages">
-                        <button type="button" aria-label="{{ __('Search pages') }}" class="flex h-9 cursor-pointer items-center gap-2 rounded-lg border-app-outline px-2 text-sm text-app-copy-muted hover:bg-app-surface-low sm:w-64 sm:border sm:px-3">
+                        <button type="button" aria-label="{{ __('Search pages') }}" aria-keyshortcuts="Control+k Meta+k" class="flex h-9 cursor-pointer items-center gap-2 rounded-lg border-app-outline px-2 text-sm text-app-copy-muted transition hover:bg-app-surface-low sm:w-64 sm:border sm:ps-3">
                             <flux:icon.magnifying-glass class="size-4" />
                             <span class="hidden sm:inline">{{ __('Search…') }}</span>
-                            <kbd class="ms-auto hidden rounded border border-app-outline px-1.5 text-xs sm:inline">⌘ K / Ctrl K</kbd>
+                            <span aria-hidden="true" class="ms-auto hidden gap-1 text-[11px] font-medium sm:flex [&>kbd]:min-w-5 [&>kbd]:rounded [&>kbd]:border [&>kbd]:border-app-outline [&>kbd]:bg-app-surface-low [&>kbd]:px-1 [&>kbd]:font-sans [&>kbd]:leading-5 [&>kbd]:shadow-2xs">
+                                <kbd x-text="/Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl'">Ctrl</kbd><kbd>K</kbd>
+                            </span>
                         </button>
                     </flux:modal.trigger>
-                    <flux:modal name="pages" class="w-full max-w-md" x-on:close="query = ''">
-                        <flux:heading class="mb-4">{{ __('Search pages') }}</flux:heading>
-                        <flux:input autofocus x-model="query" icon="magnifying-glass" :aria-label="__('Search pages')" :placeholder="__('Search…')" />
-                        <div class="mt-3">
-                            @foreach ($groups as $links)
-                                @foreach ($links as [$label, $icon, $route])
-                                    <a href="{{ route($route) }}" wire:navigate x-show="$el.textContent.toLowerCase().includes(query.trim().toLowerCase())" class="flex items-center gap-3 rounded-lg p-2 text-sm hover:bg-app-surface-low"><flux:icon :name="$icon" class="size-4" />{{ $label }}</a>
+                    <flux:modal name="pages" :closable="false" class="w-[calc(100vw-2rem)] min-w-0! max-w-xl overflow-hidden bg-app-surface-card! p-0!" x-on:close="query = ''; $refs.results.scrollTop = 0">
+                        <div class="flex max-h-[80dvh] flex-col" x-on:keydown.down.prevent="move(1)" x-on:keydown.up.prevent="move(-1)">
+                            <div class="flex items-center gap-3 border-b border-app-outline px-4 py-3">
+                                <flux:icon.magnifying-glass class="size-5 shrink-0 text-app-copy-muted" />
+                                <input autofocus autocomplete="off" x-ref="search" x-model="query" x-on:keydown.enter.prevent="matches[0]?.click()" aria-label="{{ __('Search pages') }}" placeholder="{{ __('Search pages…') }}" class="min-w-0 flex-1 bg-transparent py-1.5 text-base outline-none" />
+                                <flux:modal.close><flux:button size="sm" variant="ghost" :aria-label="__('Close search')"><kbd class="rounded border border-app-outline px-1.5 font-sans text-xs text-app-copy-muted">Esc</kbd></flux:button></flux:modal.close>
+                            </div>
+                            <div x-ref="results" class="min-h-0 overflow-y-auto overscroll-contain p-2">
+                                @foreach ($groups as $heading => $links)
+                                    @foreach ($links as [$label, $icon, $route])
+                                        <a href="{{ route($route) }}" wire:navigate data-label="{{ $label }}" x-show="$el.dataset.label.toLowerCase().includes(query.trim().toLowerCase())"
+                                            class="group flex items-center gap-3 rounded-lg p-2 text-sm font-medium hover:bg-app-surface-low focus:bg-teal-500/10 focus:outline-none">
+                                            <span class="rounded-lg bg-app-surface-low p-2 text-app-copy-muted group-focus:text-teal-700 dark:group-focus:text-teal-300"><flux:icon :name="$icon" class="size-4" /></span>
+                                            {{ $label }}
+                                            <span class="ms-auto hidden text-xs font-normal text-app-copy-muted sm:block">{{ $heading }}</span>
+                                            <flux:icon.arrow-turn-down-left class="ms-auto size-4 text-app-copy-muted opacity-0 group-hover:opacity-100 group-focus:opacity-100 sm:ms-0" />
+                                        </a>
+                                    @endforeach
                                 @endforeach
-                            @endforeach
-                            <p x-show="!@js(collect($groups)->flatten(1)->pluck(0)->all()).some(label => label.toLowerCase().includes(query.trim().toLowerCase()))" class="p-2 text-sm text-app-copy-muted">{{ __('No matching pages.') }}</p>
+                                <p role="status" x-show="query && !matches.length" class="py-10 text-center text-sm text-app-copy-muted">{{ __('No matching pages.') }}</p>
+                            </div>
+                            <footer class="flex gap-4 border-t border-app-outline bg-app-surface-low/60 px-5 py-3 text-xs text-app-copy-muted">
+                                <span>↑ ↓ {{ __('Navigate') }}</span><span>↵ {{ __('Open') }}</span>
+                            </footer>
                         </div>
                     </flux:modal>
+                    <span aria-hidden="true" class="h-5 w-px bg-app-outline"></span>
                     <flux:dropdown align="end">
                         <flux:button variant="ghost" :aria-label="__('Appearance')" class="size-9!">
-                            <flux:icon.sun class="size-4 dark:hidden" /><flux:icon.moon class="hidden size-4 dark:block" />
+                            <flux:icon.sun x-cloak x-show="$flux.appearance === 'light'" class="size-5" />
+                            <flux:icon.moon x-cloak x-show="$flux.appearance === 'dark'" class="size-5" />
+                            <flux:icon.computer-desktop x-cloak x-show="$flux.appearance === 'system'" class="size-5" />
                         </flux:button>
-                        <flux:menu>
+                        <flux:menu class="w-48 rounded-xl! p-1.5!">
+                            <p class="px-3 py-2 text-xs font-medium text-app-copy-muted">{{ __('Appearance') }}</p>
                             <flux:menu.radio.group x-model="$flux.appearance">
-                                <flux:menu.radio value="light" icon="sun">{{ __('Light') }}</flux:menu.radio>
-                                <flux:menu.radio value="dark" icon="moon">{{ __('Dark') }}</flux:menu.radio>
-                                <flux:menu.radio value="system" icon="computer-desktop">{{ __('System') }}</flux:menu.radio>
+                                @foreach (['light' => 'sun', 'dark' => 'moon', 'system' => 'computer-desktop'] as $mode => $icon)
+                                    <flux:menu.radio :value="$mode" class="gap-2.5 rounded-lg! px-3! py-2.5! data-checked:bg-teal-500/10! data-checked:text-teal-800! dark:data-checked:text-teal-200! [&>div:first-child]:order-last [&>div:first-child]:ms-auto [&>div:first-child]:w-auto">
+                                        <flux:icon :name="$icon" class="size-4" />{{ __(ucfirst($mode)) }}
+                                    </flux:menu.radio>
+                                @endforeach
                             </flux:menu.radio.group>
                         </flux:menu>
                     </flux:dropdown>

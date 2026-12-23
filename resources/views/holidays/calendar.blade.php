@@ -1,6 +1,6 @@
 @if ($isAdminView)
     <x-layouts::app :title="$title">
-        @include('holidays.partials.calendar-content')
+        @include('admin.holidays.calendar')
     </x-layouts::app>
 @else
     <!DOCTYPE html>

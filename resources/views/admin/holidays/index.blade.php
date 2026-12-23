@@ -5,10 +5,7 @@
                 <h1 class="app-page-title">{{ __('Holiday Management') }}</h1>
                 <p class="app-page-copy mt-1">{{ __('Search and filter holiday records, then create overrides when corrections are needed.') }}</p>
             </div>
-            <div class="flex flex-wrap gap-2">
-                <flux:button :href="route('admin.holidays.calendar')" variant="ghost" icon="calendar" wire:navigate>{{ __('Calendar View') }}</flux:button>
-                <flux:button :href="route('admin.holidays.create')" variant="primary" icon="plus" x-data x-on:click.prevent="$dispatch('manual-holiday')" aria-haspopup="dialog">{{ __('Add Manual Holiday') }}</flux:button>
-            </div>
+            <flux:button :href="route('admin.holidays.create')" variant="primary" icon="plus" x-data x-on:click.prevent="$dispatch('manual-holiday')" aria-haspopup="dialog">{{ __('Add Manual Holiday') }}</flux:button>
         </div>
 
         <livewire:admin.holiday-index />

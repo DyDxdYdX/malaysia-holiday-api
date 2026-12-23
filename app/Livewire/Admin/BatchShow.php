@@ -11,6 +11,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 class BatchShow extends Component
@@ -41,6 +42,9 @@ class BatchShow extends Component
     public array $stateTargetIds = [];
 
     public bool $showAddHolidayModal = false;
+
+    #[Locked]
+    public ?int $editingHolidayId = null;
 
     public string $newHolidayName = '';
 
@@ -76,6 +80,19 @@ class BatchShow extends Component
 
     public function updatedStatusFilter(): void
     {
+        $this->pruneSelectionToVisibleHolidays();
+    }
+
+    public function editHoliday(int $id): void
+    {
+        $this->editingHolidayId = $this->batch->holidays->findOrFail($id)->id;
+        $this->modal('edit-holiday')->show();
+    }
+
+    public function closeHolidayEditor(): void
+    {
+        $this->editingHolidayId = null;
+        $this->loadBatchRelations();
         $this->pruneSelectionToVisibleHolidays();
     }
 
@@ -683,6 +700,7 @@ class BatchShow extends Component
         $selectedVisibleCount = count(array_intersect($selectedIds, $selectableIds));
 
         return view('livewire.admin.batch-show', [
+            'editingHoliday' => $this->editingHolidayId ? $this->batch->holidays->find($this->editingHolidayId) : null,
             'isPdfExtractionPending' => $isPdfExtractionPending,
             'stateOptions' => MalaysiaStates::options(),
             'pdfColumns' => MalaysiaStates::pdfColumns(),

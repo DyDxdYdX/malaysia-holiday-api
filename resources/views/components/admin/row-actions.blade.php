@@ -2,7 +2,7 @@
 <div class="flex justify-end gap-2">
     <flux:button size="sm" icon="pencil" wire:click="edit({{ $record->id }})" :aria-label="__('Edit :name', ['name' => $record->name])">{{ __('Edit') }}</flux:button>
     <flux:modal.trigger :name="'delete-'.$record->id">
-        <flux:button size="sm" icon="trash" :aria-label="__('Delete :name', ['name' => $record->name])">{{ __('Delete') }}</flux:button>
+        <flux:button size="sm" variant="danger" icon="trash" :aria-label="__('Delete :name', ['name' => $record->name])">{{ __('Delete') }}</flux:button>
     </flux:modal.trigger>
 </div>
 <flux:modal :name="'delete-'.$record->id" class="w-full max-w-md whitespace-normal text-start">

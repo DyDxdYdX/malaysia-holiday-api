@@ -30,6 +30,13 @@ function holidaySource(array $attributes = []): HolidaySource
     ]);
 }
 
+test('invalid modal upload returns to the directory with the validation error', function () {
+    $source = holidaySource();
+    $this->actingAs(adminUser())->from(route('admin.sources.index'))->post(route('admin.sources.import.store', $source))
+        ->assertRedirect(route('admin.sources.index'))->assertSessionHasErrors('file');
+    $this->view('admin.sources.index', ['errors' => session('errors')])->assertSee(session('errors')->first('file'));
+});
+
 test('data admins can download the csv import template', function () {
     $user = adminUser();
     $source = holidaySource([
@@ -76,6 +83,9 @@ test('valid csv import creates a batch row audit entries and draft holidays', fu
 
     expect(HolidayImportRow::query()->count())->toBe(2)
         ->and(Holiday::query()->where('status', 'draft')->count())->toBe(2);
+
+    Livewire::test(BatchShow::class, ['batch' => $batch])->set('activeTab', 'audit')
+        ->assertSeeInOrder(['Valid', 'Pesta Kaamatan', 'Warning', 'Hari Kebangsaan']);
 });
 
 test('csv import stores invalid header errors without creating holidays', function () {
@@ -846,11 +856,13 @@ test('batch review grid follows the jpm pdf state column order', function () {
         'warning_rows' => 1,
         'imported_by' => $user->id,
     ]);
-    draftHoliday($batch, ['name' => 'Tahun Baharu', 'date' => '2026-01-01']);
+    $holiday = draftHoliday($batch, ['name' => 'Tahun Baharu', 'date' => '2026-01-01']);
 
     Livewire::actingAs($user)
         ->test(BatchShow::class, ['batch' => $batch])
         ->assertSee('Columns match the JPM PDF, left to right.')
+        ->assertSee('Review required')->assertSee('Total rows')->assertDontSee('Approve selected')
+        ->call('toggleSelectAll')->assertSee('Approve selected')->assertSee('1 selected')
         ->assertSee('1 Januari')
         ->assertSee('Khamis')
         ->assertSee('(N)')
@@ -871,7 +883,16 @@ test('batch review grid follows the jpm pdf state column order', function () {
             'Sarawak',
             'Selangor',
             'Terengganu',
-        ]);
+        ])->set('activeTab', 'audit')->assertSee('No row audit entries yet.');
+
+    $review = Livewire::test(BatchShow::class, ['batch' => $batch])->set('search', 'Tahun')
+        ->call('editHoliday', $holiday->id)->assertDispatched('modal-show')
+        ->assertSee('Save and confirm')->assertSeeHtml('wire:close="closeHolidayEditor"');
+    $this->putJson(route('admin.holidays.update', $holiday), [
+        'year' => 2026, 'date' => '2026-01-01', 'name' => 'Tahun Baru', 'state_codes' => ['SBH'],
+        'scope' => 'state', 'type' => 'state',
+    ])->assertOk()->assertJsonPath('message', 'Holiday updated.');
+    $review->call('closeHolidayEditor')->assertSet('search', 'Tahun')->assertSee('Tahun Baru')->assertDontSee('Save and confirm');
 });
 
 test('livewire batch show can add a missing holiday to the current batch', function () {

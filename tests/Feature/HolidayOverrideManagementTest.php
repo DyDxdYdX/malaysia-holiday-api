@@ -33,7 +33,8 @@ function publishedHoliday(array $attributes = []): Holiday
 test('override dialog only applies corrections to published records', function () {
     $this->actingAs(overrideAdmin());
     $holiday = publishedHoliday();
-    $this->get(route('admin.overrides.index'))->assertOk()->assertSee('data-modal="create-override"', false);
+    $this->get(route('admin.overrides.index'))->assertOk()
+        ->assertSeeInOrder(['data-modal="create-override"', 'bg-red-500', 'Remove holiday'], false);
     $data = [
         'action' => 'rename', 'name' => 'Updated holiday', 'reason' => 'Gazette correction',
         'year' => 2026, 'date' => '2026-08-31', 'state_code' => 'KUL',

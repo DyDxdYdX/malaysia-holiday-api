@@ -138,10 +138,16 @@
         </div>
         <footer class="flex justify-end gap-2 border-t border-app-outline bg-app-surface-low/40 px-4 py-4 sm:px-6">
             <flux:modal.close><flux:button type="button" x-bind:disabled="saving">{{ __('Cancel') }}</flux:button></flux:modal.close>
-            <flux:button type="submit" variant="primary" x-bind:disabled="saving">
-                <span x-show="!saving" x-text="action === 'remove' ? 'Remove holiday' : '{{ $override ? __('Apply override') : __('Publish holiday') }}'"></span>
+            <flux:button type="submit" variant="primary" x-show="action !== 'remove'" x-bind:disabled="saving">
+                <span x-show="!saving">{{ $override ? __('Apply override') : __('Publish holiday') }}</span>
                 <span x-show="saving" x-cloak>{{ __('Saving…') }}</span>
             </flux:button>
+            @if ($override)
+                <flux:button type="submit" variant="danger" x-show="action === 'remove'" x-cloak x-bind:disabled="saving">
+                    <span x-show="!saving">{{ __('Remove holiday') }}</span>
+                    <span x-show="saving" x-cloak>{{ __('Saving…') }}</span>
+                </flux:button>
+            @endif
         </footer>
     </form>
 </flux:modal>

@@ -1,5 +1,5 @@
-@props(['name', 'title', 'description', 'action', 'submit', 'edit' => false])
-<flux:modal :name="$name" :dismissible="false" :closable="false" class="w-[calc(100vw-2rem)] min-w-0! max-w-xl overflow-hidden bg-app-surface-card! p-0!">
+@props(['name', 'title', 'description', 'action', 'submit', 'edit' => false, 'onClose' => null])
+<flux:modal :name="$name" :dismissible="false" :closable="false" :wire:close="$onClose" class="w-[calc(100vw-2rem)] min-w-0! max-w-xl overflow-hidden bg-app-surface-card! p-0!">
     <form method="POST" action="{{ $action }}" enctype="multipart/form-data" class="flex max-h-[90dvh] flex-col"
         x-data="{ saving: false, errors: [] }" x-init="$el.closest('dialog').setAttribute('aria-label', $refs.title.textContent)"
         x-on:submit.prevent="
@@ -12,7 +12,9 @@
                 if (response.ok) {
                     $flux.modal('{{ $name }}').close();
                     $flux.toast({ text: result.message, variant: 'success' });
-                    Livewire.navigate(result.url ?? location.href);
+                    @unless ($onClose)
+                        Livewire.navigate(result.url ?? location.href);
+                    @endunless
                 } else {
                     errors = response.status === 422 ? Object.values(result.errors).flat() : ['Could not save. Check your session and try again.'];
                 }

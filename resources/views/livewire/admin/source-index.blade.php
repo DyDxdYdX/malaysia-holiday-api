@@ -28,7 +28,7 @@
                         <flux:icon :name="match ($source->source_type) { 'admin_csv' => 'table-cells', 'state_page', 'third_party_reference' => 'link', default => 'document-text' }" class="size-4" />
                     </span>
                     <div class="wrap-anywhere">
-                        <a href="{{ route('admin.sources.show', $source) }}" wire:navigate class="admin-action-link">{{ $source->source_name }}</a>
+                        <a href="{{ route('admin.sources.show', $source) }}" wire:click.prevent="showSource({{ $source->id }})" class="admin-action-link">{{ $source->source_name }}</a>
                         <p class="app-label mt-0.5">{{ \App\Models\HolidaySource::TYPES[$source->source_type] ?? $source->source_type }}</p>
                     </div>
                 </div>
@@ -39,12 +39,19 @@
             <td>{{ $source->uploader?->name ?? '—' }}</td>
             <td><x-admin.timestamp :value="$source->uploaded_at ?? $source->created_at" /></td>
             <td><div class="flex justify-end gap-2">
-                <flux:button size="sm" icon="eye" :href="route('admin.sources.show', $source)" wire:navigate>{{ __('View') }}</flux:button>
-                <flux:button size="sm" icon="arrow-down-tray" :href="route('admin.sources.import.create', $source)" wire:navigate>{{ __('Import') }}</flux:button>
+                <flux:button size="sm" icon="eye" wire:click="showSource({{ $source->id }})">{{ __('View') }}</flux:button>
+                <flux:button size="sm" icon="arrow-down-tray" :href="route('admin.sources.import.create', $source)" wire:click.prevent="showSource({{ $source->id }}, true)">{{ __('Import') }}</flux:button>
             </div></td>
         </tr>
     @endforeach
     <x-slot:dialogs>
+        <flux:modal name="source-details" wire:close="closeSource" aria-labelledby="source-title" class="w-[calc(100vw-2rem)] min-w-0! max-w-xl overflow-hidden bg-app-surface-card! p-0!">
+            @if ($selectedSource && $importing)
+                @include('admin.imports.form', ['source' => $selectedSource, 'modal' => true])
+            @elseif ($selectedSource)
+                @include('admin.sources.details', ['source' => $selectedSource, 'modal' => true])
+            @endif
+        </flux:modal>
         <x-admin.form-dialog name="upload-source" :title="__('Upload Source')" :description="__('Attach a PDF, CSV or text file up to 10 MB, or save a web reference.')" :action="route('admin.sources.store')" :submit="__('Save source')">
             @include('admin.sources.fields')
         </x-admin.form-dialog>

@@ -120,6 +120,7 @@ test('data admins can view holiday management index with filters', function () {
 
     $response->assertOk()
         ->assertSee('Holiday Management')
+        ->assertDontSee('Calendar View')
         ->assertSee('placeholder="Enter year"', false)
         ->assertSee('data-flux-badge', false)
         ->assertSee('Published')
@@ -182,13 +183,22 @@ test('data admins can view holiday calendar with all statuses and filters', func
         ->get(route('admin.holidays.calendar', [
             'year' => 2026,
             'month' => 2,
-            'state_codes' => 'sbh',
+            'state_code' => 'sbh',
             'scope' => 'state',
         ]))
         ->assertOk()
         ->assertSee('Sabah Published Day')
+        ->assertSee('February 2026')->assertSeeHtml('aria-current="date"')
+        ->assertDontSee('Table view')
+        ->assertSeeHtml('x-on:input.debounce.350ms')->assertSee('Reset')
+        ->assertSee(route('admin.holidays.calendar', ['month' => 2]))
+        ->assertSee(route('admin.holidays.calendar', ['year' => 2026, 'month' => 3, 'state_code' => 'SBH', 'scope' => 'state']))
+        ->assertSee('Edit Sabah Published Day')
+        ->assertSeeHtml('rounded-r-sm border-s-[3px]')
         ->assertSee('Sabah Confirmed Day')
         ->assertDontSee('Federal Day');
+
+    $this->get(route('admin.holidays.calendar', ['month' => 2]))->assertOk()->assertDontSee('Reset');
 });
 
 test('holiday calendar shows empty state when no records match filters', function () {
