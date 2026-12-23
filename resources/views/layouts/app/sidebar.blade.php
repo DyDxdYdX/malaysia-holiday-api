@@ -26,7 +26,7 @@
                 ],
             ];
         @endphp
-        <flux:sidebar sticky collapsible class="gap-0! bg-(--office-sidebar)! pt-2! pb-3 max-lg:w-72 max-lg:max-w-[90vw]">
+        <flux:sidebar sticky collapsible class="gap-0! overflow-x-hidden whitespace-nowrap bg-(--office-sidebar)! pt-2! pb-3 duration-220 ease-out motion-reduce:transition-none! max-lg:w-72 max-lg:max-w-[90vw] motion-safe:lg:transition-[width,padding-inline]!">
             <div class="mb-2 flex min-h-14 shrink-0 items-center border-b border-app-outline px-2 in-data-flux-sidebar-collapsed-desktop:px-0">
                 <a href="{{ route('dashboard') }}" wire:navigate class="flex min-w-0 items-center gap-2 in-data-flux-sidebar-collapsed-desktop:mx-auto" aria-label="{{ __('Malaysia Holiday API dashboard') }}">
                     <img src="{{ asset('logo.png') }}" alt="" class="size-7 shrink-0 dark:brightness-0 dark:invert" />
@@ -49,7 +49,7 @@
                             @foreach ($links as [$label, $icon, $route, $match])
                                 <a href="{{ route($route) }}" wire:navigate title="{{ $label }}" aria-label="{{ $label }}" @if (request()->routeIs($match)) aria-current="page" @endif
                                     class="group flex h-11 items-center gap-2.5 rounded-lg px-2.5 text-sm text-app-copy transition-colors hover:bg-accent/10 aria-[current=page]:bg-accent aria-[current=page]:font-semibold aria-[current=page]:text-accent-foreground aria-[current=page]:shadow-xs lg:h-9 in-data-flux-sidebar-collapsed-desktop:justify-center in-data-flux-sidebar-collapsed-desktop:px-0">
-                                    <flux:icon :name="$icon" class="size-[17px] text-accent group-aria-[current=page]:text-inherit" />
+                                    <flux:icon :name="$icon" class="size-[17px] shrink-0 text-accent group-aria-[current=page]:text-inherit" />
                                     <span class="in-data-flux-sidebar-collapsed-desktop:hidden">{{ $label }}</span>
                                 </a>
                             @endforeach

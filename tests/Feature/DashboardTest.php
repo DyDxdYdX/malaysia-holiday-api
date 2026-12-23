@@ -21,6 +21,7 @@ test('authenticated users can visit the dashboard', function () {
         ->assertOk()
         ->assertSee('API traffic')
         ->assertSee('bg-(--office-sidebar)')
+        ->assertSee('lg:transition-[width,padding-inline]!')->assertSee('motion-reduce:transition-none!')
         ->assertSee('overflow-clip bg-app-surface')->assertSee('lg:rounded-xl')
         ->assertSee('aria-[current=page]:bg-accent')
         ->assertSee('data-checked:bg-accent/10!')->assertSee('group-focus:text-accent-content')
