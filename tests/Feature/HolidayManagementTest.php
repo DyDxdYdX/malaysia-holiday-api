@@ -83,7 +83,8 @@ test('public holiday calendar shows all states label for nationwide holidays', f
     $this->get(route('holidays.calendar', ['year' => 2026, 'month' => 3]))
         ->assertOk()
         ->assertSee('National Celebration Day')
-        ->assertSee('All States · federal');
+        ->assertSee('All States')
+        ->assertDontSee('All States · federal');
 });
 
 test('data admins can view holiday management index with filters', function () {
@@ -210,6 +211,29 @@ test('holiday calendar shows empty state when no records match filters', functio
         ->assertOk()
         ->assertSee('January')
         ->assertSee('No holidays match the selected year and filters.');
+});
+
+test('public holiday calendar hides state codes on holiday cards once filtered by state', function () {
+    createHoliday([
+        'year' => 2026,
+        'state_codes' => 'KUL,SBH',
+        'name' => 'Tahun Baharu',
+        'date' => '2026-01-01',
+        'scope' => 'state',
+        'type' => 'state',
+        'status' => 'published',
+    ]);
+
+    $this->get(route('holidays.calendar', ['year' => 2026, 'month' => 1]))
+        ->assertOk()
+        ->assertSee('Tahun Baharu')
+        ->assertSee('KUL, SBH')
+        ->assertDontSee('KUL, SBH · state');
+
+    $this->get(route('holidays.calendar', ['year' => 2026, 'month' => 1, 'state_code' => 'SBH']))
+        ->assertOk()
+        ->assertSee('Tahun Baharu')
+        ->assertDontSee('KUL, SBH');
 });
 
 test('data admins can create manual holiday entries', function () {

@@ -203,12 +203,14 @@
 
                                     <div class="rounded-lg p-2 text-[10px] leading-tight shadow-3xs {{ $badgeClass }} transition-all hover:scale-[1.02] hover:shadow-xs">
                                         <p class="font-bold tracking-tight">{{ $holiday->name }}</p>
-                                        <p class="mt-1 text-[9px] opacity-80">{{ $stateLabel }} · {{ $holiday->scope }}</p>
                                         @if ($isAdminView)
+                                            <p class="mt-1 text-[9px] opacity-80">{{ $stateLabel }} · {{ $holiday->scope }}</p>
                                             <div class="mt-1.5 flex items-center justify-between border-t border-current/15 pt-1 text-[8px] font-bold uppercase tracking-wider">
                                                 <span>{{ $holiday->status }}</span>
                                                 <a href="{{ route('admin.holidays.edit', $holiday) }}" class="text-brand-red hover:underline" wire:navigate>{{ __('Edit') }}</a>
                                             </div>
+                                        @elseif (blank($filters['state_code']))
+                                            <p class="mt-1 text-[9px] opacity-80">{{ $stateLabel }}</p>
                                         @endif
                                     </div>
                                 @endforeach

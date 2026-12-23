@@ -10,6 +10,14 @@ use Livewire\Component;
 
 class ApiPlayground extends Component
 {
+    private const ALLOWED_ENDPOINTS = [
+        'holidays',
+        'holidays/check',
+        'school-holidays',
+        'school-holidays/check',
+        'states',
+    ];
+
     public string $endpoint = 'holidays';
 
     public string $year = '2026';
@@ -27,6 +35,15 @@ class ApiPlayground extends Component
     public bool $isLoading = false;
 
     public ?string $errorMessage = null;
+
+    public function mount(): void
+    {
+        $requested = request()->query('endpoint');
+
+        if (is_string($requested) && in_array($requested, self::ALLOWED_ENDPOINTS, true)) {
+            $this->endpoint = $requested;
+        }
+    }
 
     /**
      * Reset parameters when the endpoint changes so stale inputs don't bleed across.

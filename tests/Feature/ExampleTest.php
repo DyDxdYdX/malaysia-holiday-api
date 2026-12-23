@@ -12,13 +12,11 @@ test('returns a successful response', function () {
 });
 
 test('public pages do not show a login button but login route is accessible', function () {
-    $this->get(route('home'))
-        ->assertOk()
-        ->assertDontSee(route('login'));
-
-    $this->get(route('holidays.calendar'))
-        ->assertOk()
-        ->assertDontSee(route('login'));
+    foreach ([route('home'), route('api.docs'), route('api.playground'), route('holidays.calendar')] as $url) {
+        $this->get($url)
+            ->assertOk()
+            ->assertDontSee(route('login'));
+    }
 
     $this->get(route('login'))
         ->assertOk()
