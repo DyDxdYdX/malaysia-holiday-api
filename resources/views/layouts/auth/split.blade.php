@@ -3,7 +3,7 @@
     <head>
         @include('partials.head')
     </head>
-    <body class="min-h-screen bg-app-surface text-app-copy antialiased">
+    <body class="brand-theme min-h-screen bg-app-surface text-app-copy antialiased">
         <div class="relative grid h-dvh flex-col items-center justify-center px-8 sm:px-0 lg:max-w-none lg:grid-cols-2 lg:px-0">
             <div class="relative hidden h-full flex-col overflow-hidden bg-brand-navy p-10 text-white lg:flex">
                 <div class="absolute inset-0 bg-linear-to-br from-brand-navy via-brand-navy to-brand-red/80"></div>

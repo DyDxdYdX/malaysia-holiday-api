@@ -8,17 +8,17 @@
             'ogType' => 'website',
         ])
     </head>
-    <body class="app-shell antialiased">
-        <header class="sticky top-0 z-40 border-b border-app-outline bg-app-surface-card">
+    <body class="brand-theme app-shell antialiased">
+        <header class="sticky top-0 z-40 border-b border-app-outline bg-app-surface/80 backdrop-blur-lg">
             <div class="app-container flex h-16 items-center justify-between gap-6">
-                <a href="{{ route('home') }}" class="flex items-center gap-3 font-semibold tracking-tight text-brand-navy dark:text-white">
-                    <span class="flex size-9 items-center justify-center rounded-xl bg-white shadow-xs">
+                <a href="{{ route('home') }}" class="flex items-center gap-3 font-extrabold tracking-tight text-brand-navy dark:text-white">
+                    <span class="flex size-9 items-center justify-center rounded-xl bg-white shadow-lg">
                         <img src="{{ asset('logo.png') }}" class="size-6" alt="{{ config('app.name', 'Malaysia Holiday API') }}" />
                     </span>
                     <span class="text-xl">{{ config('app.name', 'Holiday API') }}</span>
                 </a>
 
-                <nav class="hidden items-center gap-6 text-sm font-medium text-app-copy-muted md:flex">
+                <nav class="hidden items-center gap-10 text-sm font-bold text-app-copy-muted md:flex">
                     <a href="#features" class="transition-colors hover:text-brand-red">{{ __('Features') }}</a>
                     <a href="#workflow" class="transition-colors hover:text-brand-red">{{ __('Workflow') }}</a>
                     <a href="{{ route('holidays.calendar') }}" class="transition-colors hover:text-brand-red">{{ __('Calendar') }}</a>
@@ -36,23 +36,38 @@
         </header>
 
         <main>
-            <section class="relative overflow-hidden bg-brand-navy py-14 text-white lg:py-20">
+            <section class="relative overflow-hidden bg-brand-navy py-20 text-white lg:py-32">
+                <!-- Mesh Gradient Background -->
+                <div class="absolute inset-0 z-0 opacity-30">
+                    <div class="absolute -top-[10%] -left-[10%] size-[50%] rounded-full bg-brand-red blur-[120px]"></div>
+                    <div class="absolute top-[20%] -right-[10%] size-[40%] rounded-full bg-brand-gold blur-[120px]"></div>
+                    <div class="absolute -bottom-[20%] left-[20%] size-[60%] rounded-full bg-slate-800 blur-[120px]"></div>
+                </div>
+
                 <div class="app-container relative z-10 grid items-center gap-16 lg:grid-cols-2">
                     <div class="max-w-3xl">
-                        <h1 class="text-4xl font-semibold leading-tight tracking-tight sm:text-5xl">
+                        <div class="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-[11px] font-bold tracking-widest text-brand-gold-soft uppercase backdrop-blur-sm">
+                            <span class="relative flex size-2">
+                                <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-brand-gold opacity-75"></span>
+                                <span class="relative inline-flex size-2 rounded-full bg-brand-gold"></span>
+                            </span>
+                            {{ __('Free Malaysia Public Holiday API') }}
+                        </div>
+                        <h1 class="mt-8 text-5xl font-extrabold leading-[1.1] tracking-tight sm:text-6xl xl:text-7xl">
                             {{ __('The Free') }} <span class="text-brand-gold">{{ __('Malaysia Public Holiday') }}</span> {{ __('API.') }}
                         </h1>
-                        <p class="mt-5 max-w-xl text-base leading-relaxed text-slate-300">
-                            {{ __('A free, high-integrity public holiday API for Malaysia. Filter by year and state, or check a single date.') }}
+                        <p class="mt-8 max-w-xl text-lg leading-relaxed text-slate-300">
+                            {{ __('A free, high-integrity public holiday API for Malaysia with federal and state-level coverage. Powered by verified source imports, it is the perfect source of truth for your applications, databases, or Python holidays integration.') }}
                         </p>
-                        <div class="mt-7 flex flex-wrap gap-3">
+                        <div class="mt-12 flex flex-wrap gap-5">
                             <flux:button :href="url('/api/v1/holidays?year=2026')" variant="primary" class="!px-8 !py-4 text-base">{{ __('Try the API') }}</flux:button>
                             <flux:button :href="route('api.docs')" variant="primary" class="!bg-white/5 !px-8 !py-4 text-base text-white hover:!bg-white/10">{{ __('Read Documentation') }}</flux:button>
                         </div>
                     </div>
 
-                    <div class="min-w-0" x-data="{ activeTab: 'response' }">
-                        <div class="relative overflow-hidden rounded-2xl border border-white/10 bg-app-code shadow-sm">
+                    <div class="relative" x-data="{ activeTab: 'response' }">
+                        <div class="absolute -inset-4 rounded-[2rem] bg-brand-gold/10 blur-2xl"></div>
+                        <div class="relative overflow-hidden rounded-2xl border border-white/10 bg-app-code shadow-2xl">
                             <div class="flex items-center justify-between border-b border-white/5 bg-white/5 px-4 py-2">
                                 <div class="flex gap-1.5">
                                     <button @click="activeTab = 'response'" :class="activeTab === 'response' ? 'bg-white/10 text-brand-gold font-bold' : 'text-slate-400 hover:text-slate-200'" class="rounded px-2.5 py-1 font-mono text-[11px] tracking-wide transition-all uppercase cursor-pointer">
@@ -67,7 +82,7 @@
                                 </div>
                                 <div class="hidden sm:block text-[10px] font-bold tracking-widest text-slate-500 uppercase">GET /api/v1/holidays</div>
                             </div>
-                            <div class="overflow-x-auto p-4 sm:p-6">
+                            <div class="p-6">
                                 <div x-show="activeTab === 'response'">
                                     <pre class="font-mono text-sm leading-relaxed text-slate-300"><code>{
   <span class="text-brand-gold">"year"</span>: 2026,
@@ -122,7 +137,7 @@ print(holidays)</code></pre>
                 <div class="app-container">
                     <div class="text-center">
                         <p class="app-label text-brand-red">{{ __('Platform Capabilities') }}</p>
-                        <h2 class="mt-4 text-3xl font-semibold tracking-tight text-app-copy">
+                        <h2 class="mt-4 text-4xl font-extrabold tracking-tight text-brand-navy dark:text-white sm:text-5xl">
                             {{ __('Built for enterprise-grade operations.') }}
                         </h2>
                         <p class="mt-6 mx-auto max-w-2xl text-lg leading-relaxed text-app-copy-muted">
@@ -157,7 +172,7 @@ print(holidays)</code></pre>
                     <div class="grid gap-16 lg:grid-cols-2 lg:items-center">
                         <div>
                             <p class="app-label text-brand-gold">{{ __('The Workflow') }}</p>
-                            <h2 class="mt-4 text-4xl font-semibold tracking-tight sm:text-5xl">
+                            <h2 class="mt-4 text-4xl font-extrabold tracking-tight sm:text-5xl">
                                 {{ __('From PDF to API in') }} <span class="italic text-brand-gold">{{ __('minutes') }}</span>.
                             </h2>
                             <p class="mt-6 text-lg leading-relaxed text-slate-300">
@@ -223,7 +238,7 @@ print(holidays)</code></pre>
                 <div class="app-container grid gap-16 lg:grid-cols-[0.8fr_1.2fr]">
                     <div>
                         <p class="app-label text-brand-red">{{ __('Developer First') }}</p>
-                        <h2 class="mt-4 text-4xl font-semibold tracking-tight text-brand-navy dark:text-white">
+                        <h2 class="mt-4 text-4xl font-extrabold tracking-tight text-brand-navy dark:text-white">
                             {{ __('Integration ready.') }}
                         </h2>
                         <p class="mt-6 text-lg leading-relaxed text-app-copy-muted">
@@ -252,7 +267,7 @@ print(holidays)</code></pre>
                         </div>
                     </div>
 
-                    <div class="app-code-block shadow-sm">
+                    <div class="app-code-block shadow-2xl">
                         <div class="mb-4 flex items-center justify-between">
                             <span class="flex items-center gap-2 font-mono text-xs font-bold text-slate-500 uppercase">
                                 <span class="size-2 rounded-full bg-emerald-500"></span>
@@ -290,7 +305,7 @@ print(holidays)</code></pre>
                     <div class="grid gap-12 lg:grid-cols-2 lg:items-center">
                         <div>
                             <p class="app-label text-brand-red">{{ __('Interactive') }}</p>
-                            <h2 class="mt-4 text-3xl font-semibold tracking-tight text-app-copy">
+                            <h2 class="mt-4 text-4xl font-extrabold tracking-tight text-brand-navy dark:text-white sm:text-5xl">
                                 {{ __('Try it in the') }} <span class="text-brand-red">{{ __('Playground') }}</span>.
                             </h2>
                             <p class="mt-6 text-lg leading-relaxed text-app-copy-muted">

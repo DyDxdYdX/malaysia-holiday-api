@@ -261,6 +261,48 @@ select:focus[data-flux-control] {
     }
 }
 
+.brand-theme {
+    --color-accent: var(--color-brand-red);
+    font-family: Inter, var(--font-sans);
+
+    @variant dark {
+        --color-accent: var(--color-brand-red-bright);
+    }
+
+    &:not(.dark *) {
+        --color-app-surface: #f8fafc;
+        --color-app-copy-muted: #64748b;
+    }
+
+    [data-flux-control]:focus {
+        @apply ring-brand-red/20;
+    }
+}
+
+@layer components {
+    .brand-theme {
+        .app-container {
+            @apply px-6;
+        }
+
+        .app-card {
+            @apply shadow-sm transition-shadow hover:shadow-md;
+        }
+
+        .app-label {
+            @apply text-[10px] font-bold tracking-widest uppercase;
+        }
+
+        .app-page-copy {
+            @apply max-w-none text-base;
+        }
+
+        .app-code-block {
+            @apply border border-white/10 p-6 shadow-2xl;
+        }
+    }
+}
+
 .office {
     --color-app-copy: oklch(0.145 0 0);
     --color-app-copy-muted: oklch(0.556 0 0);
