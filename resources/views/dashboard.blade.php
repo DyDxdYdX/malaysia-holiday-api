@@ -16,20 +16,22 @@
 
         <div class="grid grid-cols-2 gap-3 @3xl:grid-cols-5">
             @foreach ([
-                [__('Holiday records'), $holidayCount, 'admin.holidays.index'],
-                [__('Published'), $published, 'admin.holidays.index'],
-                [__('Pending batches'), $pendingBatchCount, 'admin.batches.index'],
-                [__('Sources'), $sourceCount, 'admin.sources.index'],
-                [__('Overrides'), $overrideCount, 'admin.overrides.index'],
-            ] as [$label, $count, $route])
-                <a href="{{ route($route) }}" wire:navigate class="group rounded-lg border border-app-outline p-3 hover:border-zinc-400 @max-3xl:first:col-span-2 @4xl:px-5 @4xl:py-4">
-                    <span class="flex items-center gap-1 text-sm text-app-copy-muted group-hover:text-app-copy">{{ $label }}<flux:icon.arrow-up-right class="size-3.5 opacity-0 group-hover:opacity-100" /></span>
+                [__('Holiday records'), $holidayCount, 'admin.holidays.index', 'clipboard-document-list', 'text-accent'],
+                [__('Published'), $published, 'admin.holidays.index', 'check-circle', 'text-teal-700 dark:text-teal-300'],
+                [__('Pending batches'), $pendingBatchCount, 'admin.batches.index', 'clock', 'text-brand-gold'],
+                [__('Sources'), $sourceCount, 'admin.sources.index', 'document-duplicate', 'text-sky-700 dark:text-sky-300'],
+                [__('Overrides'), $overrideCount, 'admin.overrides.index', 'adjustments-horizontal', 'text-violet-700 dark:text-violet-300'],
+            ] as [$label, $count, $route, $icon, $tone])
+                <a href="{{ route($route) }}" wire:navigate class="group rounded-xl border border-app-outline bg-app-surface-card p-3 transition hover:border-accent/60 hover:shadow-sm @max-3xl:first:col-span-2 @4xl:px-5 @4xl:py-4">
+                    <span class="flex items-center gap-2 text-sm font-medium text-app-copy-muted group-hover:text-app-copy">
+                        <span class="rounded-lg bg-current/10 p-1.5 {{ $tone }}"><flux:icon :name="$icon" class="size-4" /></span>{{ $label }}
+                    </span>
                     <span @class(['mt-1 block text-2xl font-semibold tracking-tight tabular-nums', 'text-amber-700 dark:text-amber-400' => $route === 'admin.batches.index' && $count])>{{ number_format($count) }}</span>
                 </a>
             @endforeach
         </div>
 
-        <div class="grid gap-4 @4xl:grid-cols-[minmax(0,1fr)_minmax(20rem,36%)] @6xl:grid-cols-[minmax(0,1fr)_minmax(26rem,34%)]">
+        <div class="grid gap-4 @4xl:grid-cols-[minmax(0,1fr)_minmax(20rem,36%)] @6xl:grid-cols-[minmax(0,1fr)_minmax(26rem,34%)] [&>section]:bg-app-surface-card">
             <section class="min-w-0 rounded-lg border border-app-outline p-4 @4xl:p-5">
                 <div class="flex items-center justify-between gap-2">
                     <h2 class="font-semibold tracking-tight"><a href="{{ route('admin.analytics') }}" wire:navigate class="hover:underline">{{ __('API traffic') }}</a></h2>
@@ -55,7 +57,7 @@
                                 @if ($count === null)
                                     <span class="w-2/3 max-w-10 border-t border-dashed border-app-copy-muted"></span>
                                 @else
-                                    <span class="min-h-px w-2/3 max-w-10 rounded-t-sm bg-teal-600 dark:bg-teal-500" style="height: {{ $count * 100 / $peak }}%"></span>
+                                    <span class="min-h-px w-2/3 max-w-10 rounded-t-sm bg-linear-to-t from-accent to-red-400" style="height: {{ $count * 100 / $peak }}%"></span>
                                 @endif
                             </div>
                         @endforeach

@@ -304,29 +304,38 @@ select:focus[data-flux-control] {
 }
 
 .office {
-    --color-app-copy: oklch(0.145 0 0);
-    --color-app-copy-muted: oklch(0.556 0 0);
-    --color-app-outline: oklch(0.922 0 0);
-    --color-app-surface: white;
-    --color-app-surface-low: oklch(0.97 0 0);
+    /* Roommah Ember */
+    --color-accent: #c40102;
+    --color-accent-foreground: white;
+    --color-app-copy: #291d1d;
+    --color-app-copy-muted: #705959;
+    --color-app-outline: color-mix(in oklab, var(--color-accent) 14%, oklch(0.922 0 0));
+    --color-app-surface: #fcf8f8;
+    --color-app-surface-low: color-mix(in oklab, var(--color-accent) 7%, white);
+    --office-sidebar: color-mix(in oklab, var(--color-accent) 5%, oklch(0.985 0 0));
     --color-app-surface-muted: var(--color-app-outline);
-    --color-accent: oklch(0.205 0 0);
     --color-accent-content: var(--color-accent);
     --color-brand-navy: var(--color-app-copy);
     --color-brand-gold: var(--color-amber-700);
     --color-app-surface-card: white;
 
     @variant dark {
-        --color-app-copy: oklch(0.985 0 0);
-        --color-app-copy-muted: oklch(0.708 0 0);
-        --color-app-outline: oklch(0.269 0 0);
-        --color-app-surface: oklch(0.145 0 0);
-        --color-app-surface-low: oklch(0.269 0 0);
-        --color-app-surface-card: var(--color-app-surface);
-        --color-accent: var(--color-app-copy);
-        --color-accent-foreground: oklch(0.205 0 0);
+        --color-accent: #fe0102;
+        --color-accent-foreground: #0a0a0a;
+        --color-accent-content: #ff8686;
+        --color-app-copy: #fff5f5;
+        --color-app-copy-muted: #cbb6b6;
+        --color-app-outline: color-mix(in oklab, var(--color-accent) 22%, oklch(0.269 0 0));
+        --color-app-surface: #150f0f;
+        --color-app-surface-card: #211919;
+        --color-app-surface-low: color-mix(in oklab, var(--color-accent) 14%, oklch(0.145 0 0));
+        --office-sidebar: color-mix(in oklab, var(--color-accent) 8%, oklch(0.205 0 0));
         --color-brand-navy: var(--color-app-surface);
         --color-brand-gold: var(--color-amber-400);
+    }
+
+    [data-flux-control]:focus {
+        @apply ring-accent/40 ring-offset-app-surface-card;
     }
 
     :is(.app-card, .app-form-shell, .app-section, .admin-stat-card) {

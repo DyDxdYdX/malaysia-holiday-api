@@ -20,6 +20,10 @@ test('authenticated users can visit the dashboard', function () {
     $response
         ->assertOk()
         ->assertSee('API traffic')
+        ->assertSee('bg-(--office-sidebar)')
+        ->assertSee('overflow-clip bg-app-surface')->assertSee('lg:rounded-xl')
+        ->assertSee('aria-[current=page]:bg-accent')
+        ->assertSee('data-checked:bg-accent/10!')->assertSee('group-focus:text-accent-content')
         ->assertSee('No API counts available')
         ->assertDontSee('stroke-dasharray="0 0"', false)
         ->assertDontSee('Upcoming holidays')

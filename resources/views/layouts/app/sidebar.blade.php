@@ -3,7 +3,7 @@
     <head>
         @include('partials.head')
     </head>
-    <body class="office min-h-svh bg-zinc-50 text-app-copy antialiased dark:bg-zinc-900">
+    <body class="office min-h-svh bg-(--office-sidebar) text-app-copy antialiased">
         @php
             $groups = [
                 __('Overview') => [
@@ -26,7 +26,7 @@
                 ],
             ];
         @endphp
-        <flux:sidebar sticky collapsible class="gap-0! bg-zinc-50 pt-2! pb-3 max-lg:w-72 max-lg:max-w-[90vw] dark:bg-zinc-900">
+        <flux:sidebar sticky collapsible class="gap-0! bg-(--office-sidebar)! pt-2! pb-3 max-lg:w-72 max-lg:max-w-[90vw]">
             <div class="mb-2 flex min-h-14 shrink-0 items-center border-b border-app-outline px-2 in-data-flux-sidebar-collapsed-desktop:px-0">
                 <a href="{{ route('dashboard') }}" wire:navigate class="flex min-w-0 items-center gap-2 in-data-flux-sidebar-collapsed-desktop:mx-auto" aria-label="{{ __('Malaysia Holiday API dashboard') }}">
                     <img src="{{ asset('logo.png') }}" alt="" class="size-7 shrink-0 dark:brightness-0 dark:invert" />
@@ -48,8 +48,8 @@
                         <div id="nav-{{ $loop->index }}" x-show="open" class="space-y-0.5 in-data-flux-sidebar-collapsed-desktop:block!">
                             @foreach ($links as [$label, $icon, $route, $match])
                                 <a href="{{ route($route) }}" wire:navigate title="{{ $label }}" aria-label="{{ $label }}" @if (request()->routeIs($match)) aria-current="page" @endif
-                                    class="group flex h-11 items-center gap-2.5 rounded-lg px-2.5 text-sm text-zinc-700 hover:bg-black/4 aria-[current=page]:bg-white aria-[current=page]:font-medium aria-[current=page]:text-zinc-950 aria-[current=page]:shadow-xs aria-[current=page]:ring-1 aria-[current=page]:ring-black/7 lg:h-9 dark:text-zinc-300 dark:hover:bg-white/5 dark:aria-[current=page]:bg-zinc-800 dark:aria-[current=page]:text-white dark:aria-[current=page]:ring-white/10 in-data-flux-sidebar-collapsed-desktop:justify-center in-data-flux-sidebar-collapsed-desktop:px-0">
-                                    <flux:icon :name="$icon" class="size-[17px] text-zinc-500 group-aria-[current=page]:text-inherit dark:text-zinc-400" />
+                                    class="group flex h-11 items-center gap-2.5 rounded-lg px-2.5 text-sm text-app-copy transition-colors hover:bg-accent/10 aria-[current=page]:bg-accent aria-[current=page]:font-semibold aria-[current=page]:text-accent-foreground aria-[current=page]:shadow-xs lg:h-9 in-data-flux-sidebar-collapsed-desktop:justify-center in-data-flux-sidebar-collapsed-desktop:px-0">
+                                    <flux:icon :name="$icon" class="size-[17px] text-accent group-aria-[current=page]:text-inherit" />
                                     <span class="in-data-flux-sidebar-collapsed-desktop:hidden">{{ $label }}</span>
                                 </a>
                             @endforeach
@@ -62,8 +62,8 @@
             </div>
         </flux:sidebar>
 
-        <flux:main class="min-w-0 overflow-x-clip bg-app-surface-card p-0! lg:my-2 lg:me-2 lg:rounded-xl lg:shadow-sm">
-            <header class="flex min-h-14 items-center gap-2 border-b border-app-outline px-3 py-1.5 sm:gap-4 sm:px-6">
+        <flux:main class="min-w-0 overflow-clip bg-app-surface p-0! lg:my-2 lg:me-2 lg:rounded-xl lg:shadow-sm">
+            <header class="flex min-h-14 items-center gap-2 border-b border-app-outline bg-app-surface-card px-3 py-1.5 sm:gap-4 sm:px-6">
                 <flux:sidebar.collapse class="-ms-1" />
                 <nav aria-label="{{ __('Breadcrumb') }}" class="hidden min-w-0 items-center gap-3 border-s border-app-outline ps-5 text-sm md:flex">
                     <a href="{{ route('dashboard') }}" wire:navigate class="text-app-copy-muted hover:text-app-copy">{{ __('Admin') }}</a>
@@ -102,8 +102,8 @@
                                 @foreach ($groups as $heading => $links)
                                     @foreach ($links as [$label, $icon, $route])
                                         <a href="{{ route($route) }}" wire:navigate data-label="{{ $label }}" x-show="$el.dataset.label.toLowerCase().includes(query.trim().toLowerCase())"
-                                            class="group flex items-center gap-3 rounded-lg p-2 text-sm font-medium hover:bg-app-surface-low focus:bg-teal-500/10 focus:outline-none">
-                                            <span class="rounded-lg bg-app-surface-low p-2 text-app-copy-muted group-focus:text-teal-700 dark:group-focus:text-teal-300"><flux:icon :name="$icon" class="size-4" /></span>
+                                            class="group flex items-center gap-3 rounded-lg p-2 text-sm font-medium hover:bg-app-surface-low focus:bg-accent/10 focus:outline-none">
+                                            <span class="rounded-lg bg-app-surface-low p-2 text-app-copy-muted group-focus:text-accent-content"><flux:icon :name="$icon" class="size-4" /></span>
                                             {{ $label }}
                                             <span class="ms-auto hidden text-xs font-normal text-app-copy-muted sm:block">{{ $heading }}</span>
                                             <flux:icon.arrow-turn-down-left class="ms-auto size-4 text-app-copy-muted opacity-0 group-hover:opacity-100 group-focus:opacity-100 sm:ms-0" />
@@ -128,7 +128,7 @@
                             <p class="px-3 py-2 text-xs font-medium text-app-copy-muted">{{ __('Appearance') }}</p>
                             <flux:menu.radio.group x-model="$flux.appearance">
                                 @foreach (['light' => 'sun', 'dark' => 'moon', 'system' => 'computer-desktop'] as $mode => $icon)
-                                    <flux:menu.radio :value="$mode" class="gap-2.5 rounded-lg! px-3! py-2.5! data-checked:bg-teal-500/10! data-checked:text-teal-800! dark:data-checked:text-teal-200! [&>div:first-child]:order-last [&>div:first-child]:ms-auto [&>div:first-child]:w-auto">
+                                    <flux:menu.radio :value="$mode" class="gap-2.5 rounded-lg! px-3! py-2.5! data-checked:bg-accent/10! data-checked:text-accent-content! [&>div:first-child]:order-last [&>div:first-child]:ms-auto [&>div:first-child]:w-auto">
                                         <flux:icon :name="$icon" class="size-4" />{{ __(ucfirst($mode)) }}
                                     </flux:menu.radio>
                                 @endforeach
