@@ -23,7 +23,7 @@
         <table class="app-table" aria-label="{{ $title }}">
             <thead><tr>
                 @foreach ($columns as $column)
-                    <th scope="col" @class(['whitespace-nowrap', 'text-end' => $loop->last])>{{ __($column) }}</th>
+                    <th scope="col" @class(['whitespace-nowrap', 'text-end' => $loop->last])>{{ is_string($label = __($column)) ? $label : $column }}</th>
                 @endforeach
             </tr></thead>
             <tbody>
