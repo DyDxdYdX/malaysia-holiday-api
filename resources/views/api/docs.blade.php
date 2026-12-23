@@ -12,6 +12,11 @@
         ->values()
         ->all();
 
+    $markdownDocs = trim(view('api.docs-markdown', [
+        'baseUrl' => $baseUrl,
+        'stateCodes' => $stateCodes,
+    ])->render());
+
     $tocGroups = [
         'Overview' => [
             ['href' => '#quick-start', 'label' => 'Quick Start'],
@@ -61,10 +66,47 @@
                             Public Malaysia public holiday and Ministry of Education (KPM) school holiday data by year, state, and date. All endpoints return JSON and only expose published records.
                         </p>
 
-                        <div class="mt-6 flex flex-wrap gap-3">
+                        <div class="mt-6 flex flex-wrap items-center gap-3">
                             <flux:button :href="route('api.playground')" variant="primary" size="sm">
                                 {{ __('Open Interactive Playground') }}
                             </flux:button>
+                            <div
+                                x-data="{
+                                    copied: false,
+                                    markdown: @js($markdownDocs),
+                                    async copyMarkdown() {
+                                        try {
+                                            await navigator.clipboard.writeText(this.markdown);
+                                            this.copied = true;
+                                            setTimeout(() => this.copied = false, 2000);
+                                        } catch {
+                                            window.open(@js(route('api.docs.markdown')), '_blank', 'noopener');
+                                        }
+                                    }
+                                }"
+                                class="inline-flex items-center gap-1"
+                            >
+                                <flux:button
+                                    type="button"
+                                    size="sm"
+                                    x-on:click="copyMarkdown()"
+                                    title="{{ __('Copy full API documentation as Markdown for AI assistants or docs') }}"
+                                >
+                                    <flux:icon.clipboard-document x-show="!copied" class="size-4" />
+                                    <flux:icon.check x-cloak x-show="copied" class="size-4 text-emerald-600 dark:text-emerald-400" />
+                                    <span x-text="copied ? @js(__('Copied Markdown')) : @js(__('Copy as Markdown'))">{{ __('Copy as Markdown') }}</span>
+                                </flux:button>
+                                <flux:button
+                                    :href="route('api.docs.markdown')"
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    variant="ghost"
+                                    size="sm"
+                                    title="{{ __('Open raw Markdown documentation') }}"
+                                >
+                                    {{ __('View .md') }}
+                                </flux:button>
+                            </div>
                             <flux:button :href="route('holidays.calendar')" variant="ghost" size="sm">
                                 {{ __('Browse Public Calendar') }}
                             </flux:button>

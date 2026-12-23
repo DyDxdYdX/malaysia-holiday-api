@@ -20,6 +20,11 @@ use Illuminate\Support\Facades\Route;
 
 Route::view('/', 'welcome')->name('home');
 Route::view('/api/docs', 'api.docs')->name('api.docs');
+Route::get('/api/docs.md', function () {
+    return response()
+        ->view('api.docs-markdown')
+        ->header('Content-Type', 'text/markdown; charset=UTF-8');
+})->name('api.docs.markdown');
 Route::view('/api/playground', 'api.playground')->name('api.playground');
 Route::get('/holidays/calendar', HolidayCalendarController::class)
     ->name('holidays.calendar');
